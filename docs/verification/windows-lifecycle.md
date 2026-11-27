@@ -28,7 +28,7 @@
 
 ## 重跑
 
-先依 [本機維運](local-operations.md) 建立含測試依賴的 Python 3.12 環境。純 HTTP／socket／OS console 與 adapter 回歸：
+先依 [本機維運](../local-operations.md) 建立含測試依賴的 Python 3.12 環境。純 HTTP／socket／OS console 與 adapter 回歸：
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/test_launcher.py tests/test_windows_lifecycle.py tests/test_windows_reload.py -q --basetemp=data/pytest-windows-lifecycle
@@ -44,7 +44,7 @@ $env:PROJMEMO_WINDOWS_BROWSER = '1'
 
 ## 適用限制
 
-Selector 在 Windows 有 512 sockets 上限，不支援 asyncio subprocess／pipe；目前個人本機服務不使用這些能力，不可將此策略直接擴張為多人／高併發版。請使用 `run-local.bat`／`run-dev.bat`，以套用資料庫啟動鎖、Selector 與 Windows 重載 adapter。[本機啟動](local-operations.md)
+Selector 在 Windows 有 512 sockets 上限，不支援 asyncio subprocess／pipe；目前個人本機服務不使用這些能力，不可將此策略直接擴張為多人／高併發版。請使用 `run-local.bat`／`run-dev.bat`，以套用資料庫啟動鎖、Selector 與 Windows 重載 adapter。[本機啟動](../local-operations.md)
 
 自動驗收在私有主控台實測 Ctrl+C，並另外測試強制終止隔離程序後的啟動鎖。關閉終端機視窗、斷電與其他 Python／Uvicorn 版本未納入驗收。外部 DB writer 也不在啟動鎖的範圍內。任意長交易可能超過五秒，再次 Ctrl+C 可能強制退出。
 

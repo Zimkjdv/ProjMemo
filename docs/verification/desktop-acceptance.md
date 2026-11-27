@@ -1,6 +1,6 @@
 # Windows 桌面實機驗收操作
 
-更新日期：2026-10-16。這是可重跑的隔離操作指南與實機結果；R06／R08 已完成並記錄於 [CHANGELOG.MD](../CHANGELOG.MD)，後續待辦仍以 [ROADMAP.MD](../ROADMAP.MD) 為準。設計與原始規劃快照見 [desktop-ui.md](desktop-ui.md)。
+更新日期：2026-10-16。這是可重跑的隔離操作指南與實機結果；R06／R08 已完成並記錄於 [CHANGELOG.MD](../../CHANGELOG.MD)，後續待辦仍以 [ROADMAP.MD](../../ROADMAP.MD) 為準。設計與原始規劃快照見 [desktop-ui.md](../guides/desktop-ui.md)。
 
 ## 隔離範例服務
 

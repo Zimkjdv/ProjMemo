@@ -8,15 +8,33 @@ Windows 使用 `setup-local.bat` 建立／檢查 `.venv` 並安裝專案依賴�
 
 兩個 batch 均先切換到腳本目錄，路徑有空白也可使用；可從任意本機工作目錄以腳本完整路徑呼叫。其他手動指令須自行切換至專案根目錄。不要在不明 venv／套件錯誤後刪除資料庫；修復環境與資料復原是不同操作。
 
+### 手動建立與啟動開發環境
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --require-hashes -r requirements.txt
+python -m app.launcher --dev
+```
+
 ## 一般與開發模式、port
 
 `run-local.bat` 預設一般模式，不重載；`run-dev.bat` 或 `run-local.bat --dev` 才啟用開發重載。固定 IPv4 loopback `127.0.0.1` 與單 worker，不接受 `--host`／`--workers`。開發模式另有監督程序，但只有一個應用 worker；重載會撤銷記憶體中的解鎖與舊表單 token，須重新整理頁面。
 
-Windows 正式入口使用 Selector 相容性策略，避免 Python 3.12.10 Proactor 在連線重設後停止接收／清理；開發重載以私有 Event 等待舊 worker 正常退出，不廣播 Ctrl+C。僅採用存在的監看排除目錄，程式副本不必含 `.git`／`tests`。不改 Linux、依賴或資料庫，限制與可重跑的 OS Ctrl+C／真實重載驗證見 [Windows 啟停驗證](windows-lifecycle.md)。這些變更需重新啟動正式服務才會完整套用，不對現有服務熱更新 venv。
+Windows 正式入口使用 Selector 相容性策略，避免 Python 3.12.10 Proactor 在連線重設後停止接收／清理；開發重載以私有 Event 等待舊 worker 正常退出，不廣播 Ctrl+C。僅採用存在的監看排除目錄，程式副本不必含 `.git`／`tests`。不改 Linux、依賴或資料庫，限制與可重跑的 OS Ctrl+C／真實重載驗證見 [Windows 啟停驗證](verification/windows-lifecycle.md)。這些變更需重新啟動正式服務才會完整套用，不對現有服務熱更新 venv。
 
 預設從 8000 至 8099；`PROJMEMO_PORT` 或優先的 `--port` 可改起點（1–65535）。最多嘗試 100 個 port，上限截在 65535；`--port-end` 可縮小範圍。例：`run-local.bat --port 8123 --port-end 8130`。不是 TCP 探測後重新綁定：launcher 直接 bind/listen 並持有同一 socket，交由 Uvicorn（包含 Windows reload child）使用；被占用／系統保留的 port 才往下試，其餘網路錯誤立即失敗。不終止其他使用者的服務。
 
 環境或參數錯誤／無可用 port 回傳非零（通常 2，缺 venv 為 1），一般模式啟動失敗回傳 3。終端機網址表示 socket 已保留，需等待 application startup complete 才代表已就緒。開發監督程序在子程序啟動錯誤後可能仍存活、等待修正，請以 `/health/ready` 確認。Ctrl+C 停止服務。`--check` 不取得資料庫鎖、不 bind、不開 DB、不安裝套件。
+
+兩種模式預設使用 `data/projmemo.db`，開發重載同樣會寫入該份資料庫。更新 Python 後，一般模式須以 Ctrl+C 停止再啟動，瀏覽器重新整理只會重新請求頁面。更新啟動腳本或依賴時，請先停止服務，視需要重新執行 setup。停止或重載前先保存編輯中的內容，重新連線後視需要解鎖保管庫。
+
+也可從專案根目錄用環境變數指定起始 port。
+
+```powershell
+$env:PROJMEMO_PORT = "8123"
+python -m app.launcher
+```
 
 ## 資料庫啟動鎖
 
@@ -28,15 +46,15 @@ Windows 正式入口使用 Selector 相容性策略，避免 Python 3.12.10 Proa
 
 ## 依賴維護
 
-目前支援 Windows x64／CPython 3.12。setup 只安裝根目錄 `requirements.txt` 的含雜湊 runtime 鎖，測試需另外明確安裝 `requirements/requirements-test.txt`；其餘人工需求及維護工具清單也集中在 `requirements/`。版本閉包、更新／離線安裝與 2026-10-15 實際安全掃描見 [依賴維護](dependencies.md)。勿對正在執行的服務熱更新 venv；先停止、備份，再 setup。
+目前支援 Windows x64／CPython 3.12。setup 只安裝根目錄 `requirements.txt` 的含雜湊 runtime 鎖，測試需另外明確安裝 `requirements/requirements-test.txt`；其餘人工需求及維護工具清單也集中在 `requirements/`。版本閉包、更新／離線安裝與 2026-10-15 實際安全掃描見 [依賴維護](development/dependencies.md)。勿對正在執行的服務熱更新 venv；先停止、備份，再 setup。
 
 ## 健康與故障處理
 
-`/health/live` 是程序存活，`/health/ready` 才確認啟動／DB 可讀及操作准入；不回傳敏感資料或自動重建 DB。啟動前檢查父目錄可寫與 64 MiB 基本剩餘空間，失敗以固定分類停止。安全日誌在 DB 同目錄 `logs/`，約 1 MiB × 4 輪替，不包含請求欄位與例外內容；完整分類、故障處理與檢查限制見 [健康與日誌](operations-health.md)。
+`/health/live` 是程序存活，`/health/ready` 才確認啟動／DB 可讀及操作准入；不回傳敏感資料或自動重建 DB。啟動前檢查父目錄可寫與 64 MiB 基本剩餘空間，失敗以固定分類停止。安全日誌在 DB 同目錄 `logs/`，約 1 MiB × 4 輪替，不包含請求欄位與例外內容；完整分類、故障處理與檢查限制見 [健康與日誌](operations/operations-health.md)。
 
 ## 本機測試產物封存
 
-2026-11-28 的 B07 將根目錄 `.pytest_cache/` 及 A07 列出的九個 R11 pytest 目錄移至同一磁碟的 `data/b07-quarantine/2026-11-28/`。封存範圍取自原清單，包含該批測試建立的假資料與環境。封存目錄與 `manifest.json` 由本機保管，屬 Git 忽略資料。[A07 清單](codebase-audit-2026-10-22.md#a07本機快取與九個-r11-暫存目錄)
+2026-11-28 的 B07 將根目錄 `.pytest_cache/` 及 A07 列出的九個 R11 pytest 目錄移至同一磁碟的 `data/b07-quarantine/2026-11-28/`。封存範圍取自原清單，包含該批測試建立的假資料與環境。封存目錄與 `manifest.json` 由本機保管，屬 Git 忽略資料。[A07 清單](records/codebase-audit-2026-10-22.md#a07本機快取與九個-r11-暫存目錄)
 
 需要復原某個目錄時，先關閉會使用該目錄的測試程序。在 `manifest.json` 的 `Items` 找到該筆，將 `Isolated` 與 `Original` 解讀為相對於專案根目錄的路徑。核對兩側都位於本專案、來源和目標的父目錄都是一般目錄、原位置尚未被占用，再將該封存目錄移回 `Original`。例如，快取的封存位置是 `data/b07-quarantine/2026-11-28/payload/.pytest_cache`。若原位置已有測試新建的快取或同名目錄，先另存現有目錄再復原。清單記錄移動前後核對一致的檔案數、目錄數、位元組總量與中繼資料摘要。
 

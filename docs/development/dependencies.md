@@ -2,7 +2,7 @@
 
 ## 支援範圍
 
-產鎖與本機基線是 Windows x64、CPython 3.12（3.12.10）；SQLite 來自該 Python 發行版，並非 pip 套件。setup 明確使用 `py -3.12`，啟動檢查拒絕其他 minor 版。Node 只供前端測試，不是 runtime。Linux／CJK 的獨立驗收結果及手動 gate 見 [CI 說明](ci.md)；不將 Windows 產鎖或單次 Linux 結果當成所有平台、Docker／其他 Python 版本的通用保證。
+產鎖與本機基線是 Windows x64、CPython 3.12（3.12.10）；SQLite 來自該 Python 發行版，並非 pip 套件。setup 明確使用 `py -3.12`，啟動檢查拒絕其他 minor 版。Node 只供前端測試，不是 runtime。Linux／CJK 的獨立驗收結果及手動 gate 見 [CI 說明](../verification/ci.md)；不將 Windows 產鎖或單次 Linux 結果當成所有平台、Docker／其他 Python 版本的通用保證。
 
 ## 檔案配置
 
@@ -57,7 +57,7 @@ pip-audit 使用 PyPI 已知公告服務；exit 0 表示該次掃描沒有查到
 
 ### 2026-10-15 審計紀錄
 
-[可追溯套件／公告摘要](dependency-audit-2026-10-15.json)：原安裝環境中 pytest 8.3.5、python-multipart 0.0.20、Starlette 0.46.2 共 14 個不同公告 ID（服務重複回傳共 28 筆，不當作 28 種漏洞）。其中 [Starlette Windows UNC 問題](https://github.com/Kludex/starlette/security/advisories/GHSA-wqp7-x3pw-xc5r) 與本機 Windows 靜態檔案場景相關；沒有因個人部署就忽略。
+[可追溯套件／公告摘要](../records/dependency-audit-2026-10-15.json)：原安裝環境中 pytest 8.3.5、python-multipart 0.0.20、Starlette 0.46.2 共 14 個不同公告 ID（服務重複回傳共 28 筆，不當作 28 種漏洞）。其中 [Starlette Windows UNC 問題](https://github.com/Kludex/starlette/security/advisories/GHSA-wqp7-x3pw-xc5r) 與本機 Windows 靜態檔案場景相關；沒有因個人部署就忽略。
 
 改為 FastAPI 0.135.4／Starlette 1.3.1、python-multipart 0.0.32、pytest 9.0.3；PyPI 含雜湊掃描 runtime 30 個、test 閉包 38 個套件均 exit 0，無已知公告。這不是「保證無漏洞」，也不涵蓋 OS、Python／SQLite 發行版或維護工具。pip bootstrap 由 Python 提供，本機原 venv 為 26.2.1；新 venv 的 ensurepip 版本可能較舊，維護者應另行審查並明確更新 pip，不將它混同為應用依賴掃描結果。
 

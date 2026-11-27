@@ -42,10 +42,10 @@ data/backups/projmemo-pre-delete-YYYYMMDD-HHMMSS-microseconds.sqlite3
 - Web 上傳仍受原有 100 MB 限制；較大快照需停止服務後依離線復原程序驗證及處理，不能用提高限制或覆寫唯一副本冒險還原。
 - 密碼仍為原始密文，主密碼不在備份內。原 salt／KDF／加密 AAD 不改，仍使用原主密碼。
 - **不是安全抹除**：SQLite 未使用空間、WAL、舊備份及本次復原點仍可能保留資料。本功能不執行 VACUUM、不清除復原點，也不承諾密碼無法恢復。
-- 同磁碟復原點不能取代獨立備份；硬體故障、斷電、強制終止仍依 [備份復原指南](backup-recovery.md) 處理。維持單程序／單 worker，外部 SQLite 工具不得同時寫入。
+- 同磁碟復原點不能取代獨立備份；硬體故障、斷電、強制終止仍依 [備份復原指南](../operations/backup-recovery.md) 處理。維持單程序／單 worker，外部 SQLite 工具不得同時寫入。
 
 ## Schema 與驗證
 
-v4 追加 `projects.archived_at`、`deleted_at`（空字串表示未標記）、`revision`（非負整數）及 `idx_projects_lifecycle`。升級沿用前快照、原子交易、失敗復原及重啟不重複套用。現行程式支援 v0–v4 舊備份，拒絕版本與生命週期欄位不符、錯誤時間、revision 或索引結構。[資料庫升級與復原](database-migrations.md)
+v4 追加 `projects.archived_at`、`deleted_at`（空字串表示未標記）、`revision`（非負整數）及 `idx_projects_lifecycle`。升級沿用前快照、原子交易、失敗復原及重啟不重複套用。現行程式支援 v0–v4 舊備份，拒絕版本與生命週期欄位不符、錯誤時間、revision 或索引結構。[資料庫升級與復原](../operations/database-migrations.md)
 
 回歸包含全部 16 種內容變更在垃圾桶中回滾、過期確認與並行送出、普通／敏感匯出及 reveal 阻擋、DELETE／WAL 快照、備份／驗證／提交失敗、五類 CASCADE 與不相關資料保留、加密帳號復原、雙語原生表單／重送、分類篩選分頁、v3 升級／失敗回復及無 JavaScript 瀏覽器操作。測試只用暫存假資料，不能指向正式 DB。

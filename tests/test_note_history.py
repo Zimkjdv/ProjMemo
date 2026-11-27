@@ -11,7 +11,7 @@ from app.errors import ApplicationError
 from app.form_errors import FormDocument
 from app.main import create_app
 from app.runtime import AppRuntime
-from app.services import accounts, content, exports, lifecycle, note_history, projects, vault
+from app.services import accounts, content, exports, lifecycle, note_history, notes, projects, vault
 from tests.client import TestClient
 from tests.test_migrations import legacy_database, logical_state, patch_step, snapshots
 
@@ -135,7 +135,7 @@ def test_failed_edits_and_restores_roll_back_history_and_current_note(database, 
     before = logical_state(database)
     def fail_after_update(*_args):
         raise sqlite3.OperationalError("test-only write failure")
-    monkeypatch.setattr(content, "touch_project", fail_after_update)
+    monkeypatch.setattr(notes, "touch_project", fail_after_update)
     monkeypatch.setattr(note_history, "touch_project", fail_after_update)
     with pytest.raises(sqlite3.OperationalError):
         edit(1, "Reverted")

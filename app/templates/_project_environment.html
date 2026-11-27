@@ -1,0 +1,25 @@
+{% from '_settings_icons.html' import settings_icon %}
+{% from '_content_form_actions.html' import content_form_actions with context %}
+<section class="panel detail-panel{% if not environment_variables %} detail-panel-empty{% endif %}" id="environment">
+  <div class="panel-heading">
+    <div>{% if language == 'en' %}<p class="eyebrow">CONFIGURATION</p>{% endif %}<div class="heading-line"><h2>{{ t("環境變數說明") }}</h2><span class="section-count">{{ environment_variables|length }}</span></div></div>
+  </div>
+  <p class="security-hint">{{ t("記錄用途與 Secret 存放位置即可，請勿輸入密碼或 Key 的實際值。") }}</p>
+  {% if environment_variables %}
+  <div class="detail-columns detail-columns-variables" aria-hidden="true"><span>{{ t("變數名稱") }}</span><span>{{ t("環境") }}</span><span>{{ t("用途說明") }}</span><span>{{ t("存放位置／負責人") }}</span><span>{{ t("保護方式") }}</span><span>{{ t("操作") }}</span></div>
+  <div class="variable-list">
+    {% for variable in environment_variables %}
+    <article class="variable-card">
+      <div class="variable-heading"><code>{{ variable.key }}</code><span class="mini-label">{{ environment_label(variable.environment) }}</span></div>
+      <p class="variable-protection{% if not variable.is_secret %} detail-list-only{% endif %}">{% if variable.is_secret %}<span class="secret-badge">{{ t("Secret · 不儲存實際值") }}</span>{% else %}{{ t("一般設定") }}{% endif %}</p>
+      <p class="variable-description{% if not variable.description %} detail-list-only{% endif %}">{{ variable.description or '—' }}</p>
+      <p class="muted variable-source{% if not variable.source_or_owner %} detail-list-only{% endif %}">{% if variable.source_or_owner %}<span class="detail-card-only">{{ t("存放位置／負責人：") }}</span>{{ variable.source_or_owner }}{% else %}—{% endif %}</p>
+      <details class="item-actions"><summary aria-label="{{ t('編輯或刪除') }} {{ variable.key }}">{{ settings_icon('more') }}</summary><div class="action-popover"><form method="post" action="/environment-variables/{{ variable.id }}/edit" data-content-form>{{ csrf_input() }}<label>{{ t("變數名稱") }}<input name="key" required value="{{ variable.key }}"></label><label>{{ t("環境") }}<select name="environment">{% for value, label in environments %}<option value="{{ value }}" {% if variable.environment == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label>{{ t("用途說明") }}<input name="description" value="{{ variable.description }}"></label><label>{{ t("Secret 存放位置或負責人") }}<input name="source_or_owner" value="{{ variable.source_or_owner }}" placeholder="{{ t("例如：GitHub Actions Secrets / 維運負責人") }}"></label><label class="checkbox-label"><input type="checkbox" name="is_secret" value="true" {% if variable.is_secret %}checked{% endif %}>{{ t("此變數包含 Secret") }}</label>{{ content_form_actions(t("儲存變數")) }}</form><form class="delete-form" method="post" action="/environment-variables/{{ variable.id }}/delete" onsubmit="return confirm({{ t("確定刪除此環境變數說明？")|tojson|forceescape }})">{{ csrf_input() }}<button class="button button-danger" type="submit">{{ t("刪除變數") }}</button></form></div></details>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="detail-empty">{{ t("尚未整理環境設定") }}</p>
+  {% endif %}
+  <details class="add-form"><summary><span aria-hidden="true">＋</span> {{ t("新增環境變數說明") }}</summary><form method="post" action="/projects/{{ project.id }}/environment-variables" data-content-form>{{ csrf_input() }}<label>{{ t("變數名稱") }}<input name="key" required placeholder="{{ t("例如：DATABASE_URL") }}"></label><label>{{ t("環境") }}<select name="environment">{% for value, label in environments %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label><label>{{ t("用途說明") }}<input name="description" placeholder="{{ t("此設定的用途") }}"></label><label>{{ t("Secret 存放位置或負責人") }}<input name="source_or_owner" placeholder="{{ t("例如：GitHub Actions Secrets / 維運負責人") }}"></label><label class="checkbox-label"><input type="checkbox" name="is_secret" value="true">{{ t("此變數包含 Secret") }}</label>{{ content_form_actions(t("儲存變數")) }}</form></details>
+</section>

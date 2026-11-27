@@ -5,6 +5,7 @@ from contextlib import closing
 from dataclasses import fields
 import json
 from pathlib import Path
+from sys import modules
 import sqlite3
 
 import pytest
@@ -14,7 +15,7 @@ from app.errors import ApplicationError
 from app.main import app, create_app
 from app.project_data import ProjectData
 from app.runtime import AppRuntime
-from app.services import accounts, content, exports, projects, vault
+from app.services import accounts, checklist, environment_variables, exports, notes, projects, urls, vault
 from app.vault import UnlockAttemptLimiter, VaultRateLimited
 from tests.client import TestClient
 
@@ -138,19 +139,19 @@ def database(tmp_path, monkeypatch):
 
 
 MUTATIONS = [
-    (content.add_url, dict(project_id=1, title="New", url="https://example.invalid/new")),
-    (content.update_url, dict(url_id=1, title="Changed", url="https://example.invalid/changed")),
-    (content.delete_url, dict(url_id=1)),
-    (content.add_note, dict(project_id=1, title="New", content_markdown="new")),
-    (content.update_note, dict(note_id=1, title="Changed", content_markdown="changed")),
-    (content.delete_note, dict(note_id=1)),
-    (content.add_checklist_item, dict(project_id=1, title="New")),
-    (content.toggle_checklist, dict(item_id=1)),
-    (content.update_checklist_item, dict(item_id=1, title="Changed")),
-    (content.delete_checklist_item, dict(item_id=1)),
-    (content.add_environment_variable, dict(project_id=1, key="NEW_KEY")),
-    (content.update_environment_variable, dict(variable_id=1, key="CHANGED_KEY")),
-    (content.delete_environment_variable, dict(variable_id=1)),
+    (urls.add_url, dict(project_id=1, title="New", url="https://example.invalid/new")),
+    (urls.update_url, dict(url_id=1, title="Changed", url="https://example.invalid/changed")),
+    (urls.delete_url, dict(url_id=1)),
+    (notes.add_note, dict(project_id=1, title="New", content_markdown="new")),
+    (notes.update_note, dict(note_id=1, title="Changed", content_markdown="changed")),
+    (notes.delete_note, dict(note_id=1)),
+    (checklist.add_checklist_item, dict(project_id=1, title="New")),
+    (checklist.toggle_checklist, dict(item_id=1)),
+    (checklist.update_checklist_item, dict(item_id=1, title="Changed")),
+    (checklist.delete_checklist_item, dict(item_id=1)),
+    (environment_variables.add_environment_variable, dict(project_id=1, key="NEW_KEY")),
+    (environment_variables.update_environment_variable, dict(variable_id=1, key="CHANGED_KEY")),
+    (environment_variables.delete_environment_variable, dict(variable_id=1)),
     (accounts.add_access_account, dict(runtime=AppRuntime(), token=None, project_id=1, label="New")),
     (accounts.update_access_account, dict(runtime=AppRuntime(), token=None, account_id=1, label="Changed")),
     (accounts.delete_access_account, dict(account_id=1)),
@@ -164,7 +165,7 @@ def dump(path):
 
 @pytest.mark.parametrize("operation,values", MUTATIONS, ids=[op.__name__ for op, _ in MUTATIONS])
 def test_content_mutation_and_project_timestamp_are_one_transaction(database, monkeypatch, operation, values):
-    module = accounts if operation.__module__.endswith("accounts") else content
+    module = modules[operation.__module__]
     original = module.touch_project
     def fail_after_timestamp(connection, project_id):
         original(connection, project_id)

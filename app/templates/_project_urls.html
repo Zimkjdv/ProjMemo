@@ -1,0 +1,43 @@
+{% from '_settings_icons.html' import settings_icon %}
+{% from '_copy_controls.html' import copy_value with context %}
+{% from '_content_form_actions.html' import content_form_actions with context %}
+<section class="panel detail-panel{% if not urls %} detail-panel-empty{% endif %}" id="important-links">
+  <div class="panel-heading">
+    <div>{% if language == 'en' %}<p class="eyebrow">REFERENCE</p>{% endif %}<div class="heading-line"><h2>{{ t("重要 URL") }}</h2><span class="section-count">{{ urls|length }}</span></div></div>
+  </div>
+  {% if urls %}
+  <div class="detail-columns detail-columns-urls" aria-hidden="true"><span>{{ t("標題") }}</span><span>{{ t("類型") }}</span><span>{{ t("網址／備註") }}</span><span>{{ t("操作") }}</span></div>
+  <div class="url-list">
+    {% for item in urls %}
+    <article class="url-entry">
+      <div class="url-item">
+        <span class="url-type-icon">{{ settings_icon("link") }}</span>
+        <div class="url-copy">
+          <span class="mini-label url-kind url-kind-{{ item.type }}">{{ url_type_label(item.type) }}</span>
+          <div class="url-name"><a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.title }} <span aria-hidden="true">↗</span></a></div>
+          <div class="url-address">{{ copy_value('url-value-' ~ item.id, item.url, t('複製 URL')) }}<button class="url-expand-button" type="button" data-expand-url aria-controls="url-value-{{ item.id }}" aria-expanded="false" hidden>{{ t('展開網址') }}</button>{% if item.note %}<p>{{ item.note }}</p>{% endif %}</div>
+        </div>
+        <details class="item-actions">
+          <summary aria-label="{{ t("編輯或刪除") }} {{ item.title }}">{{ settings_icon('more') }}</summary>
+          <div class="action-popover">
+            <form method="post" action="/urls/{{ item.id }}/edit" data-content-form>{{ csrf_input() }}
+              <div class="form-grid two-columns">
+                <label>{{ t("類型") }}<select name="type">{% for value, label in url_types %}<option value="{{ value }}" {% if item.type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                <label>{{ t("標題") }}<input name="title" required value="{{ item.title }}"></label>
+              </div>
+              <label>{{ t("網址") }}<input name="url" type="url" required value="{{ item.url }}"></label>
+              <label>{{ t("備註") }}<input name="note" value="{{ item.note }}"></label>
+              {{ content_form_actions(t("儲存 URL")) }}
+            </form>
+            <form class="delete-form" method="post" action="/urls/{{ item.id }}/delete" onsubmit="return confirm({{ t("確定刪除此 URL？")|tojson|forceescape }})">{{ csrf_input() }}<button class="button button-danger" type="submit">{{ t("刪除 URL") }}</button></form>
+          </div>
+        </details>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="detail-empty">{{ t("還沒有重要連結") }}</p>
+  {% endif %}
+  <details class="add-form"><summary><span aria-hidden="true">＋</span> {{ t("新增 URL") }}</summary><form method="post" action="/projects/{{ project.id }}/urls" data-content-form>{{ csrf_input() }}<div class="form-grid two-columns"><label>{{ t("類型") }}<select name="type">{% for value, label in url_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label><label>{{ t("標題") }}<input name="title" required placeholder="{{ t("例如：Production") }}"></label></div><label>{{ t("網址") }}<input name="url" type="url" required placeholder="https://..."></label><label>{{ t("備註") }}<input name="note" placeholder="{{ t("選填") }}"></label>{{ content_form_actions(t("儲存 URL")) }}</form></details>
+</section>

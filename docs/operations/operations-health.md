@@ -42,4 +42,4 @@ readiness 以 `mode=ro` 開啟 SQLite，最長等待鎖 0.2 秒，不建立遺�
 
 64 MiB 是基本下限，不是大型備份／還原的容量保證：升級快照另需目前 DB 大小；還原還需上傳檔、還原前備份、替換與復原空間，系統 temp 可能在另一個磁碟。操作前額外預留這些容量。程式不會自動刪除備份、資料庫或任意 pytest 目錄來換取空間。
 
-更多步驟見 [備份復原](backup-recovery.md)、[migration 復原](database-migrations.md) 與 [本機啟動](local-operations.md)。停用網路公開與妥善保護 OS 帳號仍是個人版的安全前提；安全日誌不會將未加密的一般專案資料變成加密資料。
+更多步驟見 [備份復原](backup-recovery.md)、[migration 復原](database-migrations.md) 與 [本機啟動](../local-operations.md)。停用網路公開與妥善保護 OS 帳號仍是個人版的安全前提；安全日誌不會將未加密的一般專案資料變成加密資料。

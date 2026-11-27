@@ -4,7 +4,7 @@ from fastapi import APIRouter, Form
 from fastapi.responses import RedirectResponse
 
 from ..presentation import redirect_to_project
-from ..services import content
+from ..services import checklist, environment_variables, notes, urls
 
 from ..submissions import MutationRoute
 
@@ -19,7 +19,7 @@ def add_url(
     url: str = Form(...),
     note: str = Form(""),
 ) -> RedirectResponse:
-    project_id = content.add_url(project_id=project_id, type=type, title=title, url=url, note=note)
+    project_id = urls.add_url(project_id=project_id, type=type, title=title, url=url, note=note)
     return redirect_to_project(project_id)
 
 
@@ -31,13 +31,13 @@ def update_url(
     url: str = Form(...),
     note: str = Form(""),
 ) -> RedirectResponse:
-    project_id = content.update_url(url_id=url_id, type=type, title=title, url=url, note=note)
+    project_id = urls.update_url(url_id=url_id, type=type, title=title, url=url, note=note)
     return redirect_to_project(project_id)
 
 
 @router.post("/urls/{url_id}/delete")
 def delete_url(url_id: int) -> RedirectResponse:
-    project_id = content.delete_url(url_id=url_id)
+    project_id = urls.delete_url(url_id=url_id)
     return redirect_to_project(project_id)
 
 
@@ -49,7 +49,7 @@ def add_note(
     content_markdown: str = Form(...),
     priority: str = Form("normal"),
 ) -> RedirectResponse:
-    project_id = content.add_note(
+    project_id = notes.add_note(
         project_id=project_id,
         category=category,
         title=title,
@@ -67,7 +67,7 @@ def update_note(
     content_markdown: str = Form(...),
     priority: str = Form("normal"),
 ) -> RedirectResponse:
-    project_id = content.update_note(
+    project_id = notes.update_note(
         note_id=note_id,
         category=category,
         title=title,
@@ -79,7 +79,7 @@ def update_note(
 
 @router.post("/notes/{note_id}/delete")
 def delete_note(note_id: int) -> RedirectResponse:
-    project_id = content.delete_note(note_id=note_id)
+    project_id = notes.delete_note(note_id=note_id)
     return redirect_to_project(project_id)
 
 
@@ -92,7 +92,7 @@ def add_checklist_item(
     owner: str = Form(""),
     note: str = Form(""),
 ) -> RedirectResponse:
-    project_id = content.add_checklist_item(
+    project_id = checklist.add_checklist_item(
         project_id=project_id,
         category=category,
         title=title,
@@ -105,7 +105,7 @@ def add_checklist_item(
 
 @router.post("/checklist/{item_id}/toggle")
 def toggle_checklist(item_id: int) -> RedirectResponse:
-    project_id = content.toggle_checklist(item_id=item_id)
+    project_id = checklist.toggle_checklist(item_id=item_id)
     return redirect_to_project(project_id)
 
 
@@ -118,7 +118,7 @@ def update_checklist_item(
     owner: str = Form(""),
     note: str = Form(""),
 ) -> RedirectResponse:
-    project_id = content.update_checklist_item(
+    project_id = checklist.update_checklist_item(
         item_id=item_id,
         category=category,
         title=title,
@@ -131,7 +131,7 @@ def update_checklist_item(
 
 @router.post("/checklist/{item_id}/delete")
 def delete_checklist_item(item_id: int) -> RedirectResponse:
-    project_id = content.delete_checklist_item(item_id=item_id)
+    project_id = checklist.delete_checklist_item(item_id=item_id)
     return redirect_to_project(project_id)
 
 
@@ -144,7 +144,7 @@ def add_environment_variable(
     source_or_owner: str = Form(""),
     is_secret: bool = Form(False),
 ) -> RedirectResponse:
-    project_id = content.add_environment_variable(
+    project_id = environment_variables.add_environment_variable(
         project_id=project_id,
         key=key,
         environment=environment,
@@ -164,7 +164,7 @@ def update_environment_variable(
     source_or_owner: str = Form(""),
     is_secret: bool = Form(False),
 ) -> RedirectResponse:
-    project_id = content.update_environment_variable(
+    project_id = environment_variables.update_environment_variable(
         variable_id=variable_id,
         key=key,
         environment=environment,
@@ -177,5 +177,5 @@ def update_environment_variable(
 
 @router.post("/environment-variables/{variable_id}/delete")
 def delete_environment_variable(variable_id: int) -> RedirectResponse:
-    project_id = content.delete_environment_variable(variable_id=variable_id)
+    project_id = environment_variables.delete_environment_variable(variable_id=variable_id)
     return redirect_to_project(project_id)

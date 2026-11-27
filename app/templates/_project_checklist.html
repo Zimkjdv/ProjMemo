@@ -1,0 +1,34 @@
+{% from '_settings_icons.html' import settings_icon %}
+{% from '_content_form_actions.html' import content_form_actions with context %}
+{% from '_handover_progress.html' import handover_progress_bar with context %}
+<section class="panel detail-panel{% if not checklist %} detail-panel-empty{% endif %}" id="handover">
+  <div class="panel-heading">
+    <div>{% if language == 'en' %}<p class="eyebrow">HANDOVER</p>{% endif %}<div class="heading-line"><h2>{{ t("交接清單") }}</h2><span class="section-count">{{ checklist|length }}</span></div></div>
+  </div>
+  {% if checklist_progress is defined %}
+  {{ handover_progress_bar(checklist_progress) }}
+  <nav class="checklist-filters" aria-label="{{ t('交接項目篩選') }}">
+    <a href="{{ checklist_urls.all }}" {% if not checklist_filter %}aria-current="page"{% endif %}>{{ t('全部交接項目') }}</a>
+    <a href="{{ checklist_urls.pending }}" {% if checklist_filter == 'pending' %}aria-current="page"{% endif %}>{{ t('僅未完成') }} <span>{{ checklist_progress.pending }}</span></a>
+  </nav>
+  {% endif %}
+  {% if visible_checklist|default(checklist) %}
+  <div class="detail-columns detail-columns-checklist" aria-hidden="true"><span></span><span>{{ t("項目名稱") }}</span><span>{{ t("類型") }}</span><span>{{ t("負責人") }}</span><span>{{ t("說明／備註") }}</span><span>{{ t("操作") }}</span></div>
+  <div class="checklist">
+    {% for item in visible_checklist|default(checklist) %}
+    <article class="checklist-item {% if item.completed %}completed{% endif %}">
+      <form method="post" action="/checklist/{{ item.id }}/toggle">{{ csrf_input() }}<button class="check-button" aria-label="{{ t("切換") }} {{ item.title }} {{ t("完成狀態") }}" title="{{ t("切換完成狀態") }}" type="submit">{% if item.completed %}✓{% else %}○{% endif %}</button></form>
+      <div class="checklist-content">
+        <div class="checklist-title-row"><strong>{{ item.title }}</strong><details class="item-actions"><summary aria-label="{{ t("編輯或刪除") }} {{ item.title }}">{{ settings_icon('more') }}</summary><div class="action-popover"><form method="post" action="/checklist/{{ item.id }}/edit" data-content-form>{{ csrf_input() }}<label>{{ t("項目類型") }}<select name="category">{% for value, label in checklist_categories %}<option value="{{ value }}" {% if item.category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label>{{ t("項目名稱") }}<input name="title" required value="{{ item.title }}"></label><label>{{ t("說明") }}<textarea name="description" rows="3">{{ item.description }}</textarea></label><label>{{ t("負責人") }}<input name="owner" value="{{ item.owner }}"></label><label>{{ t("備註") }}<input name="note" value="{{ item.note }}"></label>{{ content_form_actions(t("儲存項目")) }}</form><form class="delete-form" method="post" action="/checklist/{{ item.id }}/delete" onsubmit="return confirm({{ t("確定刪除此交接項目？")|tojson|forceescape }})">{{ csrf_input() }}<button class="button button-danger" type="submit">{{ t("刪除項目") }}</button></form></div></details></div>
+        <span class="mini-label">{{ checklist_category_label(item.category) }}</span>
+        <p class="muted checklist-owner{% if not item.owner %} detail-list-only{% endif %}">{% if item.owner %}<span class="detail-card-only">{{ t("負責人：") }}</span>{{ item.owner }}{% else %}—{% endif %}</p>
+        <div class="checklist-description">{% if item.description %}<p>{{ item.description }}</p>{% endif %}{% if item.note %}<p class="muted">{{ t("備註：") }}{{ item.note }}</p>{% endif %}{% if not item.description and not item.note %}<span class="detail-list-only">—</span>{% endif %}</div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="detail-empty">{{ t('沒有未完成的交接項目') if checklist_filter == 'pending' and checklist else t('交接清單還是空的') }}</p>
+  {% endif %}
+  <details class="add-form"><summary><span aria-hidden="true">＋</span> {{ t("新增交接項目") }}</summary><form method="post" action="/projects/{{ project.id }}/checklist" data-content-form>{{ csrf_input() }}<label>{{ t("項目類型") }}<select name="category">{% for value, label in checklist_categories %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label><label>{{ t("項目名稱") }}<input name="title" required placeholder="{{ t("例如：確認 AWS 權限已移交") }}"></label><label>{{ t("說明") }}<textarea name="description" rows="3"></textarea></label><label>{{ t("負責人") }}<input name="owner"></label><label>{{ t("備註") }}<input name="note"></label>{{ content_form_actions(t("儲存項目")) }}</form></details>
+</section>

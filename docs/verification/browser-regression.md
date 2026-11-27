@@ -83,7 +83,7 @@ Chromium／Edge 完整各 50 項，共 **100 passed**；其中 `backup-dashboard
 
 完整瀏覽器回歸後，依截圖局部修正還原／清理勾選框的普通輸入框高度繼承問題，並將進階策略儲存按鈕獨立成列；補上 computed-style 斷言後，兩引擎備份頁另 **28 passed**。這是最終 CSS 補驗，不將其重複累加為 128 個不同案例。
 
-檢視雙語純假資料首頁、比較及有復原點的清理畫面；測試只使用私有資料與既有鎖定環境，未操作正式 DB／備份或升級原 `.venv`。保留零 retry 與原停止期限，不把本輪 headless 桌面案例當成重新驗證本機 Firefox、真正 Windows 縮放／系統剪貼簿或 Linux／CJK 手動 gate。下載時間語意、原生選檔及保留設定界線見 [備份介面說明](backup-experience.md)。
+檢視雙語純假資料首頁、比較及有復原點的清理畫面；測試只使用私有資料與既有鎖定環境，未操作正式 DB／備份或升級原 `.venv`。保留零 retry 與原停止期限，不把本輪 headless 桌面案例當成重新驗證本機 Firefox、真正 Windows 縮放／系統剪貼簿或 Linux／CJK 手動 gate。下載時間語意、原生選檔及保留設定界線見 [備份介面說明](../guides/backup-experience.md)。
 
 ## 保管庫設定頁本機補驗（2026-10-20）
 
@@ -91,19 +91,19 @@ Chromium／Edge 完整各 44 項，共 **88 passed**；其中 `vault-settings.sp
 
 1280／1920 桌面寬度驗證左右卡片等高、四欄提醒、風險紅框及無整頁橫向溢出，明確保存並檢視雙語純假資料截圖；初始 1440 viewport 另檢查設定卡片等高。保留零 retry、原五秒停止期限、既有 R13 更換主密碼、備份還原、編輯匯出與內容工作區回歸。完整 Python **720 passed／1 個既有 Linux 專用 skip**、Node **83 passed**，保留原兩個第三方棄用警告；來源／catalog、pip check 及 Git whitespace 通過。
 
-只使用私有假資料與原有鎖定測試環境，未操作正式 DB／復原點或升級依賴。受限環境程序／暫存權限的失敗不算成功，沒有放寬檢查以取得通過；本輪沒有重跑本機 Firefox、真正 Windows 縮放／剪貼簿或 Linux／CJK 手動 gate。倒數與無 JavaScript 的界線見 [保管庫安全](vault-security.md)。
+只使用私有假資料與原有鎖定測試環境，未操作正式 DB／復原點或升級依賴。受限環境程序／暫存權限的失敗不算成功，沒有放寬檢查以取得通過；本輪沒有重跑本機 Firefox、真正 Windows 縮放／剪貼簿或 Linux／CJK 手動 gate。倒數與無 JavaScript 的界線見 [保管庫安全](../operations/vault-security.md)。
 
 ## R13 本機補驗（2026-10-20）
 
 Chromium／Edge 全套各 38 項，共 **76 passed**；R13 新增 8 個雙語 × JavaScript／原生 × 兩引擎案例，完整驗證錯誤清空／重新確認、正確重試、成功後鎖定、舊密碼拒絕與新密碼解鎖、更換前復原點列表／下載。啟用 JavaScript 時另驗已揭露密碼的分頁在更換後遮蔽並停用揭露，無 JavaScript 不宣稱即時遮蔽。原生命週期、搜尋、備份清理、草稿、編輯／匯出與分頁回歸保留，未增加 retry 或放寬停止期限。
 
-完整 Python **703 passed／1 個既有 Linux 專用 skip**（R13 新增 28 項）、Node **78 passed**，保留原兩個第三方棄用警告。檢視展開且密碼空白的繁中／英文純假資料截圖；未操作正式 DB、既有備份或原 `.venv`。本輪沒有重跑本機 Firefox、真正 Windows 縮放／剪貼簿或 Linux／CJK 手動 gate；Windows 測試服務仍沿用上述 Selector 界線，不代表正式 Proactor 補驗完成。操作、原主密碼必要性與舊備份復原見 [主密碼更換](master-password-change.md)。
+完整 Python **703 passed／1 個既有 Linux 專用 skip**（R13 新增 28 項）、Node **78 passed**，保留原兩個第三方棄用警告。檢視展開且密碼空白的繁中／英文純假資料截圖；未操作正式 DB、既有備份或原 `.venv`。本輪沒有重跑本機 Firefox、真正 Windows 縮放／剪貼簿或 Linux／CJK 手動 gate；Windows 測試服務仍沿用上述 Selector 界線，不代表正式 Proactor 補驗完成。操作、原主密碼必要性與舊備份復原見 [主密碼更換](../operations/master-password-change.md)。
 
 ## R12 本機補驗（2026-10-19）
 
 Chromium／Edge 全套各 34 項，共 **68 passed**；其中 12 個新案例驗證雙語模板套用／取消、注入防護預覽、過時／失敗回應保留草稿、備註換頁重新綁定、獨立文件語言／章節下載及無 JavaScript 模板／原生預覽。原備份／還原、清理、生命週期、搜尋、草稿、分頁及保管庫流程仍通過，維持零 retry 與原停止期限。全套 Python **675 passed／1 個既有 Linux 專用 skip**，Node **78 passed**；追加原生匯出錯誤保留選項後，R12 16 項另再通過，不重複累加。
 
-檢視純假資料編輯／匯出截圖及雙語各 7 頁 PDF 渲染，未操作正式資料庫、既有復原點或原 `.venv`。本輪沒有重跑本機 Firefox、真正 Windows 縮放／剪貼簿或 Linux／CJK 手動 gate；初期受限環境的失敗輪次不列為成功。操作與 Mermaid 安全設計見 [編輯與匯出](editing-export.md)。
+檢視純假資料編輯／匯出截圖及雙語各 7 頁 PDF 渲染，未操作正式資料庫、既有復原點或原 `.venv`。本輪沒有重跑本機 Firefox、真正 Windows 縮放／剪貼簿或 Linux／CJK 手動 gate；初期受限環境的失敗輪次不列為成功。操作與 Mermaid 安全設計見 [編輯與匯出](../guides/editing-export.md)。
 
 ## R11 本機補驗（2026-10-19）
 

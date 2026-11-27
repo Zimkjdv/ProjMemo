@@ -2,9 +2,9 @@
 
 日期：2026-10-22（Asia/Taipei）。稽核基準：`813a081bab9c34deab25cf9e9f76670f026abdcd`。
 
-> **2026-11-28 複查與整併**　已依 `ae76d2b` 逐項複查。S01 復原點可取回性、S02 備份警告落檔與 B01–B08 的整理均已完成。下文的「本輪」、核准範圍及測試紀錄均指 10 月 22 日。[S01 完成紀錄](../CHANGELOG.MD#s01-復原點可取回性) · [S02 完成紀錄](../CHANGELOG.MD#s02-備份警告寫入維運日誌) · [B01–B08 完成紀錄](../CHANGELOG.MD#2026-11-28)
+> **2026-11-28 複查與整併**　已依 `ae76d2b` 逐項複查。S01 復原點可取回性、S02 備份警告落檔與 B01–B08 的整理均已完成。下文的「本輪」、核准範圍及測試紀錄均指 10 月 22 日。[S01 完成紀錄](../../CHANGELOG.MD#s01-復原點可取回性) · [S02 完成紀錄](../../CHANGELOG.MD#s02-備份警告寫入維運日誌) · [B01–B08 完成紀錄](../../CHANGELOG.MD#2026-11-28)
 
-依據：[六階段稽核規範](../prompts/SAFE_CODEBASE_AUDIT.md)。本報告是分析與待審核計畫，不是清理授權。
+依據：[六階段稽核規範](../../prompts/SAFE_CODEBASE_AUDIT.md)。本報告是分析與待審核計畫，不是清理授權。
 
 本次批准範圍僅有：新增本報告，並將本報告及既有提示原檔 commit／push。**沒有批准修改或刪除程式、測試、設定、依賴、快取、資料或備份。** 原提示內容不修改；不更新 Roadmap／Changelog，也不把以下候選勾選為已完成。
 
@@ -13,11 +13,11 @@
 ### 產品、架構與相容性
 
 - 個人部署、桌面操作、Windows CPython 3.12／`.venv`、SQLite；不是多人協作或公開網路服務。Docker、完整備份加密、Mermaid 圖形渲染及 R14 仍屬有條件後續工作。
-- FastAPI 組裝於 [main.py](../app/main.py)，九個 router、八個 service；Jinja2／原生 JavaScript 提供增強操作，無 JavaScript 的表單與分頁仍是有效產品行為。
+- FastAPI 組裝於 [main.py](../../app/main.py)，九個 router、八個 service；Jinja2／原生 JavaScript 提供增強操作，無 JavaScript 的表單與分頁仍是有效產品行為。
 - schema v4 必須保留 v0 五表／八表及 v1–v3 升級、遷移歷史、升級前快照、交易失敗回復與不安全狀態阻擋。不能以「舊版本」為由刪除。
 - 一般頁面與匯出不讀取實際密碼；敏感匯出另外要求政策、解鎖與確認。Argon2id、AES-GCM、AAD、密文格式與原主密碼的關係不在清理範圍。
-- [HTTP 契約快照](../tests/fixtures/http_contract.json) 及 [架構測試](../tests/test_architecture.py) 是相容性承諾，不能重新產生快照來掩蓋變更。
-- 依據為 [README](../README.md)、[Roadmap](../ROADMAP.MD) 與架構／安全／備份／維運文件。根目錄未發現 `AGENTS.md`、`REQUIREMENTS.md` 或 `AGENTS-MAINTENANCE.md`，不虛構這些檔案的規定。
+- [HTTP 契約快照](../../tests/fixtures/http_contract.json) 及 [架構測試](../../tests/test_architecture.py) 是相容性承諾，不能重新產生快照來掩蓋變更。
+- 依據為 [README](../../README.md)、[Roadmap](../../ROADMAP.MD) 與架構／安全／備份／維運文件。根目錄未發現 `AGENTS.md`、`REQUIREMENTS.md` 或 `AGENTS-MAINTENANCE.md`，不虛構這些檔案的規定。
 
 ### Git 與檔案基準
 
@@ -29,8 +29,8 @@
 ### 動態與間接入口
 
 - ASGI 入口 `app.main:app`、`create_app()`／lifespan、全域 `Depends(require_csrf)`、`MutationRoute`、middleware 與背景 session／預覽清理。
-- [launcher.py](../app/launcher.py) 的動態匯入及 Windows 重載 adapter；不能僅查直接 Python import 判斷依賴是否無用。
-- 主 router 之外，[vault.py:107–120](../app/routers/vault.py#L107) 另有 `password_router` 並 include 至主 router。補查這層後，來源宣告共有 53 組不同 method／path（16 GET、37 POST）；不是執行時路由列舉，也不包含 FastAPI 自動文件及 static mount。
+- [launcher.py](../../app/launcher.py) 的動態匯入及 Windows 重載 adapter；不能僅查直接 Python import 判斷依賴是否無用。
+- 主 router 之外，[vault.py:107–120](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/routers/vault.py#L107) 另有 `password_router` 並 include 至主 router。補查這層後，來源宣告共有 53 組不同 method／path（16 GET、37 POST）；不是執行時路由列舉，也不包含 FastAPI 自動文件及 static mount。
 - Jinja globals／filters／include、Markdown extension 名稱、PDF 字型環境設定、前端 `data-*`／自訂事件／局部載入重新綁定、列舉與文件 catalog，均有非直接呼叫用途。
 - 保留 `/settings/backup/restore` 舊程式呼叫入口、舊一鍵 Markdown／PDF 匯出與新選項入口；外部消費者沒有被完整盤點，不能因新 UI 已換入口就直接刪除舊 API。
 
@@ -56,10 +56,10 @@
 
 **高風險；優先安排隔離重現與修正提案，不在本輪修正。**
 
-- 位置：[backup.py:120–147](../app/backup.py#L120) 的 `create_deletion_snapshot()`／`create_vault_change_snapshot()`／`_create_reserved_snapshot()`；[backup.py:163–167](../app/backup.py#L163) 的還原前快照；[backup_retention.py:19](../app/backup_retention.py#L19) 的 `safe_directory()`；[services/backups.py:83](../app/services/backups.py#L83) 的下載路徑檢查。
+- 位置：[backup.py:120–147](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/backup.py#L120) 的 `create_deletion_snapshot()`／`create_vault_change_snapshot()`／`_create_reserved_snapshot()`；[backup.py:163–167](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/backup.py#L163) 的還原前快照；[backup_retention.py:19](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/backup_retention.py#L19) 的 `safe_directory()`；[services/backups.py:83](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/services/backups.py#L83) 的下載路徑檢查。
 - 直接證據：更換主密碼前明確拒絕 symlink／junction；刪除及還原前建立快照沒有同樣的建立前檢查。列出／下載復原點則拒絕連結目錄。泛用快照 helper 的來源／目的地不同檢查不能代替目錄連結政策。
 - 推論與未驗證：若 `backups/` 是連結，部分破壞性操作可能完成，但 UI 無法列出或下載該復原點。本輪沒有檢查正式備份位置，也未建立連結重現；不能宣稱已造成資料遺失或遠端漏洞。
-- 引用追蹤：刪除由 `services/lifecycle.py` 呼叫，還原由 backups service 呼叫；現有 [目錄拒絕測試](../tests/test_backup_retention.py#L180) 只直接驗證 `safe_directory()`，不能證明三個快照入口都受保護。
+- 引用追蹤：刪除由 `services/lifecycle.py` 呼叫，還原由 backups service 呼叫；現有 [目錄拒絕測試](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/tests/test_backup_retention.py#L180) 只直接驗證 `safe_directory()`，不能證明三個快照入口都受保護。
 - 收益／最壞影響：統一操作前提，避免事後無法從既有 UI 取得復原點；修正也可能拒絕使用者原本透過 junction 安排的儲存配置，因此須明確說明政策，不能偷偷放寬下載保護。
 - 未來驗證／回復：以隔離資料驗證刪除、還原、更換主密碼三入口在 symlink／junction 下均於修改或撤銷 session 前拒絕，並比對 DB、session、連結目標及普通目錄成功流程。Windows 真正 junction 另驗；本項不自動擴充成重寫 migration 快照。回復僅撤回獨立程式修補，保留所有 DB 與快照，不降版資料。
 
@@ -67,7 +67,7 @@
 
 **中風險；獨立維運修正候選。**
 
-- 位置：[operations.py:76–93](../app/operations.py#L76) 的 `operational_log()`；[backup_plans.py:38](../app/backup_plans.py#L38) 與 [backup_activity.py:61](../app/backup_activity.py#L61)。
+- 位置：[operations.py:76–93](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/operations.py#L76) 的 `operational_log()`；[backup_plans.py:38](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/backup_plans.py#L38) 與 [backup_activity.py:61](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/backup_activity.py#L61)。
 - 直接證據：前者直接建立每 app 擁有的 `logging.Logger("projmemo.operations")` 及 rotating handler；後兩者從全域 logging registry 取得 logger。相同名稱不等於同一物件，組裝未見橋接，這些警告不會因此自動交給該 app 自有的檔案 handler。
 - 引用與缺口：既有 metadata 故障測試檢查 `caplog`；預覽清理測試檢查重試與容量，沒有證明兩種警告寫入 app 的 `projmemo.log`。外部 logging 設定仍可能收錄，不應說成「警告完全消失」。
 - 收益／最壞影響：讓 metadata 及暫存刪除失敗可追查；不當改接全域 logger 會造成跨 app 混流、重複記錄或 handler 洩漏。不要只把 app 自有 logger 換成全域物件來掩蓋差異。
@@ -78,7 +78,7 @@
 
 **低風險；可優先的小批整理。**
 
-- 位置：[styles.css:343](../app/static/styles.css#L343)、[359](../app/static/styles.css#L359)、[860](../app/static/styles.css#L860)、[876](../app/static/styles.css#L876)。
+- 位置：[styles.css:343](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/static/styles.css#L343)、[359](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/static/styles.css#L359)、[860](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/static/styles.css#L860)、[876](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/static/styles.css#L876)。
 - 證據：較早 `.secret-badge` 的黃色 `color: … !important` 被較後、同 specificity／importance 的綠色覆寫；較後 `.note-pagination { flex-wrap: wrap; }` 與較早同宣告重複，均在全域 scope。
 - 精確範圍：只移除舊 `color` 宣告及重複的 `flex-wrap` 規則，**保留原 `font-weight: 700`**。已核對 base 樣式載入、帳號／環境徽章、原生 pager 與其他 CSS 引用；實際 computed style 尚未重驗。
 - 收益／最壞影響：去除誤導宣告，效能收益微小；誤刪整條規則可能改變字重或誤傷其他狀態。不涉及資料或外部 API。
@@ -88,9 +88,9 @@
 
 **低風險；只簡化初始化，不合併草稿政策。**
 
-- 位置：[project-forms.js:8–9](../app/static/project-forms.js#L8)、[51–68](../app/static/project-forms.js#L51)。
+- 位置：[project-forms.js:8–9](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/static/project-forms.js#L8)、[51–68](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/static/project-forms.js#L51)。
 - 證據：`containers` 先掃描一次；同一段同步初始化呼叫 `initialize()` 時，立即以相同查詢覆寫，先前結果沒有被讀取。可用空陣列初始化，保留 `initialize()` 的查詢及局部載入後重新綁定。
-- 引用追蹤：取消／Escape／點擊外部、`projmemo:notes-loaded` 與 [project_forms.test.cjs](../tests/js/project_forms.test.cjs)。尚未執行互動驗證；不能把其他看似類似的 dirty 判斷一起改掉。
+- 引用追蹤：取消／Escape／點擊外部、`projmemo:notes-loaded` 與 [project_forms.test.cjs](../../tests/js/project_forms.test.cjs)。尚未執行互動驗證；不能把其他看似類似的 dirty 判斷一起改掉。
 - 收益／最壞影響：少一次 DOM 遍歷與重複查詢；錯誤調整順序可能破壞取消、密碼清空或焦點返回。不改 API、資料格式或持久化內容。
 - 驗證／回復：原 Node 案例加隔離瀏覽器的首次載入、局部換頁重綁、保留／捨棄、Escape 及焦點返回；回復僅還原初始化賦值。
 
@@ -98,7 +98,7 @@
 
 **低風險；不刪除任何測試或斷言。**
 
-- 精確範圍：`test_form_errors.py` 的 [closing／sqlite3](../tests/test_form_errors.py#L1)、`test_web_security.py` 的 [Path／sqlite3](../tests/test_web_security.py#L2)、`test_backup_r11.py` 的 [BytesIO](../tests/test_backup_r11.py#L5)。
+- 精確範圍：`test_form_errors.py` 的 [closing／sqlite3](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/tests/test_form_errors.py#L1)、`test_web_security.py` 的 [Path／sqlite3](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/tests/test_web_security.py#L2)、`test_backup_r11.py` 的 [BytesIO](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/tests/test_backup_r11.py#L5)。
 - 證據：AST binding 及全文搜尋未見這些匯入名稱被讀取或反射使用；其他測試從 R11 模組匯入的是具名 fixture／helper，不是 `BytesIO`。外部自訂測試消費者未驗證。
 - 收益／最壞影響：減少誤導 import；未知消費者若把偶然的 re-export 當 API，可能匯入失敗。影響限測試命名空間，不動 runtime 依賴鎖。
 - 驗證／回復：先建立三個模組及使用 R11 helper 的 dashboard／retention 模組基線，移除後重跑並保持所有斷言。回復五個 import 即可。
@@ -107,9 +107,9 @@
 
 **低風險；只修現行說明，不改寫歷史紀錄。**
 
-- 位置：[README.md:5](../README.md#L5) 與 [217](../README.md#L217)、[docs/ci.md:26](ci.md#L26)、[browser-regression.md:3](browser-regression.md#L3)／[52](browser-regression.md#L52)；[note-paging.md:36](note-paging.md#L36) 的當時驗收界線可補後續連結。
-- 證據：README 開頭稱文件標題仍使用原格式，但同一文件及 [export_options.py](../app/export_options.py) 已提供獨立文件語言；應區分舊一鍵匯出的預設與新選項。CI 現行描述仍列 36／24 項，八份 spec 的來源矩陣已是每引擎 50 例。
-- 引用與未驗證：依 [Playwright 設定](../tests/browser/playwright.config.cjs) 及 CI 的 Edge 開關，Windows 150／Linux 100 是來源推算，**不是本輪執行或通過結果**。不應用新數字覆蓋明確日期的歷史 run。
+- 位置：[README.md:5](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/README.md#L5) 與 [217](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/README.md#L217)、[docs/ci.md:26](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/docs/ci.md#L26)、[browser-regression.md:3](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/docs/browser-regression.md#L3)／[52](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/docs/browser-regression.md#L52)；[note-paging.md:36](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/docs/note-paging.md#L36) 的當時驗收界線可補後續連結。
+- 證據：README 開頭稱文件標題仍使用原格式，但同一文件及 [export_options.py](../../app/export_options.py) 已提供獨立文件語言；應區分舊一鍵匯出的預設與新選項。CI 現行描述仍列 36／24 項，八份 spec 的來源矩陣已是每引擎 50 例。
+- 引用與未驗證：依 [Playwright 設定](../../tests/browser/playwright.config.cjs) 及 CI 的 Edge 開關，Windows 150／Linux 100 是來源推算，**不是本輪執行或通過結果**。不應用新數字覆蓋明確日期的歷史 run。
 - 收益／最壞影響：減少「功能未完成／數量不符」誤會；最大風險是把推算當成已驗證。建議現行段落描述引擎／矩陣與結果位置，避免再固定容易過時的總數。
 - 驗證／回復：核對 renderer 選項與測試宣告，逐段審查只改現況，完整保留 dated counts、原 Roadmap checkbox、失敗與未驗收界線。回復僅撤回該文件批次。
 
@@ -117,7 +117,7 @@
 
 **中風險；可選，不以減少測試數為目標。**
 
-- 位置：[AccountElements](../tests/test_account_ui.py#L11)、[Elements](../tests/test_content_ui.py#L12)、[Controls](../tests/test_desktop_polish.py#L9)、[PageElements](../tests/test_detail_views.py#L7)。
+- 位置：[AccountElements](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/tests/test_account_ui.py#L11)、[Elements](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/tests/test_content_ui.py#L12)、[Controls](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/tests/test_desktop_polish.py#L9)、[PageElements](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/tests/test_detail_views.py#L7)。
 - 證據：忽略類名及參數 annotation 後，四個 class 的 AST 相同：只把 `(tag, dict(attrs))` 依順序放入 `elements`。來源及相關工具／文件只找到各自測試消費者；外部 Python 匯入未驗證。
 - 提案：抽一個精確等價的測試 helper；保留全部測試與斷言。會追蹤 form／input 結構的 Backup／Vault parser 不同，不能一起合併。
 - 收益／最壞影響：降低四份實作日後分歧；共用 parser 的錯誤也會同時弱化多個 suite，不宜只看刪除行數。
