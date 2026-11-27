@@ -1,12 +1,14 @@
-"""R12 read-only editing and configurable exports, using synthetic data only."""
+"""Read-only editing and configurable exports, using synthetic data only."""
 
+from collections import Counter
 from contextlib import closing
 from itertools import combinations
+import re
 import sqlite3
 
 import pytest
 
-from app import options as schema_options
+from app import db, options as schema_options
 from app.db import init_db
 from app.errors import ApplicationError
 from app.export_options import DOCUMENT_EN, ExportOptions, SECTION_IDS
@@ -20,6 +22,27 @@ from app.services import accounts, exports, projects, vault
 from tests.client import TestClient
 from tests.pdf_audit import audit_pdf
 from tests.pdf_fixtures import SECRET, pdf_fixture
+
+
+SECTION_TABLES = {"urls": "project_urls", "notes": "notes", "checklist": "checklist_items",
+                  "environment": "environment_variables", "accounts": "access_accounts"}
+
+
+@pytest.fixture
+def export_queries(monkeypatch):
+    queries = []
+    connect = db.connect
+    def traced_connect(*args, **kwargs):
+        connection = connect(*args, **kwargs)
+        connection.set_trace_callback(queries.append)
+        return connection
+    monkeypatch.setattr(db, "connect", traced_connect)
+    return queries
+
+
+def read_tables(queries):
+    return Counter(table for query in queries
+                   for table in re.findall(r"^\s*SELECT\s+.*?\bFROM\s+([a-z_]+)", query, re.I | re.S))
 
 
 @pytest.fixture
@@ -55,7 +78,7 @@ def test_preview_core_has_no_active_markup_and_enforces_unicode_limit():
             validate_preview(invalid)
 
 
-def test_configured_sensitive_exports_keep_all_guards_and_skip_excluded_accounts(tmp_path, monkeypatch):
+def test_configured_sensitive_exports_keep_all_guards_and_skip_excluded_accounts(tmp_path, monkeypatch, export_queries):
     path = tmp_path / "vault-r12.db"
     monkeypatch.setenv("PROJMEMO_DB_PATH", str(path))
     init_db(path)
@@ -71,21 +94,31 @@ def test_configured_sensitive_exports_keep_all_guards_and_skip_excluded_accounts
             exports.export_sensitive_project(runtime, session, project_id, "markdown", confirm, options=choices)
         assert result.value.status_code == status
     vault.update_export_policy(runtime, token, True)
+    export_queries.clear()
     exported = exports.export_sensitive_project(runtime, token, project_id, "markdown", True, options=choices)
     assert exported.sensitive and SECRET in exported.content and "actual passwords" in exported.content
+    assert read_tables(export_queries) == Counter(["app_settings", "projects", "access_accounts"])
     pdf = exports.export_sensitive_project(runtime, token, project_id, "pdf", True, options=choices)
     assert SECRET in audit_pdf(pdf.content)[0]
     def forbidden(*args, **kwargs):
         pytest.fail("Excluded accounts or ordinary exports must not decrypt")
     monkeypatch.setattr(exports, "_sensitive_export_accounts", forbidden)
     monkeypatch.setattr(exports, "decrypt_secret", forbidden)
+    export_queries.clear()
     assert SECRET not in exports.export_project(project_id, "markdown", options=choices).content
+    assert read_tables(export_queries) == Counter(["projects", "access_accounts"])
+    assert any("secret_ciphertext IS NOT NULL AS has_secret" in query for query in export_queries)
+    assert all("secret_nonce" not in query for query in export_queries)
     excluded = ExportOptions("en", ("description",))
+    export_queries.clear()
     result = exports.export_sensitive_project(runtime, token, project_id, "markdown", True, options=excluded)
     assert SECRET not in result.content and "Synthetic account" not in result.content
+    assert read_tables(export_queries) == Counter(["app_settings", "projects"])
+    export_queries.clear()
     result = exports.export_sensitive_project(runtime, token, project_id, "pdf", True, options=excluded)
     text, _ = audit_pdf(result.content)
     assert "SENSITIVE" in text and "Synthetic account" not in text
+    assert read_tables(export_queries) == Counter(["app_settings", "projects"])
     vault.lock(runtime, token)
     with pytest.raises(ApplicationError) as locked:
         exports.export_sensitive_project(runtime, token, project_id, "markdown", True, options=excluded)
@@ -103,13 +136,23 @@ def test_all_document_schema_labels_have_english_translations():
 
 
 @pytest.mark.parametrize("language", ["zh-Hant", "en"])
-def test_all_63_section_combinations_exclude_unselected_content(language):
-    data = pdf_fixture("empty")
+def test_all_63_section_combinations_load_only_selected_content(language, client, export_queries):
+    _, path = client
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("INSERT INTO project_urls (project_id, title, url) VALUES (1, 'Fixture URL', 'https://example.invalid')")
+        connection.execute("INSERT INTO checklist_items (project_id, title) VALUES (1, 'Fixture task')")
+        connection.execute("INSERT INTO environment_variables (project_id, key) VALUES (1, 'FIXTURE_KEY')")
+        connection.execute("INSERT INTO access_accounts (project_id, label) VALUES (1, 'Fixture account')")
+    data = projects.load_project_data(1)
     headings = ("專案描述", "重要 URL", "Notes & Cautions", "環境變數說明", "帳號與存取資料", "Handover Checklist")
     for size in range(1, 7):
         for selected in combinations(SECTION_IDS, size):
             choices = ExportOptions(language, selected)
-            text = build_markdown(*data.renderer_args(), options=choices)
+            export_queries.clear()
+            text = exports.export_project(1, "markdown", options=choices).content
+            expected = Counter(["projects"] + [SECTION_TABLES[section] for section in selected if section in SECTION_TABLES])
+            assert read_tables(export_queries) == expected
+            assert text == build_markdown(*data.renderer_args(), options=choices)
             assert data.project["name"] in text
             for section, heading in zip(SECTION_IDS, headings):
                 assert ("## " + choices.label(heading) in text) == (section in selected)
@@ -178,7 +221,7 @@ def test_native_templates_and_project_fragments(client):
     assert "<script" not in fragment.text
 
 
-def test_configured_download_and_policies_cannot_be_bypassed(client, monkeypatch):
+def test_configured_download_and_policies_cannot_be_bypassed(client, monkeypatch, export_queries):
     browser, _ = client
     assert browser.get("/projects/1/export").status_code == 200
     assert browser.get("/projects/999/export").status_code == 404
@@ -187,11 +230,23 @@ def test_configured_download_and_policies_cannot_be_bypassed(client, monkeypatch
     monkeypatch.setattr(exports, "_sensitive_export_accounts", forbidden)
     monkeypatch.setattr(exports, "decrypt_secret", forbidden)
     base = {"export_format": "markdown", "document_language": "en", "sections": ["description"]}
+    export_queries.clear()
     response = browser.post("/projects/1/export", data=base)
     assert response.status_code == 200 and "## Project description" in response.text
     assert "原文 unchanged" in response.text and "Saved note" not in response.text
     assert "attachment;" in response.headers["content-disposition"]
     assert "no-store" in response.headers["cache-control"]
+    assert read_tables(export_queries) == Counter(["projects"])
+    export_queries.clear()
+    response = browser.post("/projects/1/export", data={**base, "export_format": "pdf"})
+    assert response.status_code == 200 and response.headers["content-type"] == "application/pdf"
+    text, _ = audit_pdf(response.content)
+    assert "Project description" in text and "Saved note" not in text
+    assert read_tables(export_queries) == Counter(["projects"])
+    export_queries.clear()
+    legacy = browser.get("/projects/1/export.md")
+    assert legacy.status_code == 200 and "Saved note" in legacy.text
+    assert read_tables(export_queries) == Counter(["projects", *SECTION_TABLES.values()])
     assert browser.post("/projects/1/export", data={**base, "sections": []}).status_code == 400
     assert browser.post("/projects/1/export", data={**base, "document_language": "fr"}).status_code == 400
     assert browser.post("/projects/1/export", data={**base, "include_secrets": "true"}).status_code == 400

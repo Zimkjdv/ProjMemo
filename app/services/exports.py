@@ -1,11 +1,11 @@
-"""Shared complete data/policy pipeline for Markdown and PDF exports."""
+"""Shared data loading and policy pipeline for Markdown and PDF exports."""
 
 from dataclasses import dataclass, replace
 import sqlite3
 
 from ..db import db_session
 from ..errors import ApplicationError
-from ..export_options import ExportOptions
+from ..export_options import ExportOptions, SECTION_IDS
 from ..markdown_export import build_markdown
 from ..pdf_export import PDFExportError, generate_project_pdf
 from ..project_data import ProjectData
@@ -80,7 +80,8 @@ def export_project(project_id: int, export_format: str, *, options: ExportOption
     if export_format not in {"markdown", "pdf"}:
         raise ApplicationError(400, "不支援的匯出格式")
     # Only the metadata projection is loaded, never ciphertext or plaintext.
-    return _render(load_project_data(project_id), export_format, options=options)
+    sections = options.sections if options is not None else None
+    return _render(load_project_data(project_id, sections=sections), export_format, options=options)
 
 
 def export_sensitive_project(runtime: AppRuntime, token: str | None, project_id: int,
@@ -95,7 +96,7 @@ def export_sensitive_project(runtime: AppRuntime, token: str | None, project_id:
         setting = connection.execute("SELECT allow_secret_export FROM app_settings WHERE id = 1").fetchone()
         if setting is None or not setting["allow_secret_export"]:
             raise ApplicationError(403, "尚未在保管庫設定中允許含密碼匯出")
-        data = project_detail(connection, project_id)
-        accounts = (_sensitive_export_accounts(connection, project_id, key)
-                    if options is None or "accounts" in options.sections else [])
+        sections = options.sections if options is not None else SECTION_IDS
+        data = project_detail(connection, project_id, sections=tuple(section for section in sections if section != "accounts"))
+        accounts = _sensitive_export_accounts(connection, project_id, key) if "accounts" in sections else []
     return _render(replace(data, access_accounts=accounts), export_format, sensitive=True, options=options)

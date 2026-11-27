@@ -1,5 +1,6 @@
 """Project queries and transaction boundaries, independent of HTTP."""
 
+from collections.abc import Collection
 import sqlite3
 from math import ceil
 from urllib.parse import urlencode
@@ -22,18 +23,19 @@ def get_project(connection: sqlite3.Connection, project_id: int, *, include_dele
     return project
 
 
-def project_related(connection: sqlite3.Connection, project_id: int) -> dict:
+def project_related(connection: sqlite3.Connection, project_id: int, *,
+                    sections: Collection[str] | None = None) -> dict:
     project = get_project(connection, project_id)
     return dict(
         project=project,
         urls=connection.execute(
             "SELECT * FROM project_urls WHERE project_id = ? ORDER BY id DESC",
             (project_id,),
-        ).fetchall(),
+        ).fetchall() if sections is None or "urls" in sections else [],
         checklist=connection.execute(
             "SELECT * FROM checklist_items WHERE project_id = ? ORDER BY completed, id DESC",
             (project_id,),
-        ).fetchall(),
+        ).fetchall() if sections is None or "checklist" in sections else [],
         environment_variables=connection.execute(
             """
             SELECT * FROM environment_variables
@@ -43,7 +45,7 @@ def project_related(connection: sqlite3.Connection, project_id: int) -> dict:
             END, key COLLATE NOCASE
             """,
             (project_id,),
-        ).fetchall(),
+        ).fetchall() if sections is None or "environment" in sections else [],
         access_accounts=[dict(row) for row in connection.execute(
             """
             SELECT id, project_id, label, category, environment, endpoint,
@@ -57,13 +59,17 @@ def project_related(connection: sqlite3.Connection, project_id: int) -> dict:
             END, label COLLATE NOCASE
             """,
             (project_id,),
-        ).fetchall()],
+        ).fetchall()] if sections is None or "accounts" in sections else [],
     )
 
 
-def project_detail(connection: sqlite3.Connection, project_id: int) -> ProjectData:
-    related = project_related(connection, project_id)
-    notes = connection.execute("SELECT * FROM notes WHERE project_id = ? ORDER BY id DESC", (project_id,)).fetchall()
+def project_detail(connection: sqlite3.Connection, project_id: int, *,
+                   sections: Collection[str] | None = None) -> ProjectData:
+    """Load a complete projection by default, or only the requested collections."""
+    related = project_related(connection, project_id, sections=sections)
+    notes = []
+    if sections is None or "notes" in sections:
+        notes = connection.execute("SELECT * FROM notes WHERE project_id = ? ORDER BY id DESC", (project_id,)).fetchall()
     return ProjectData(**related, notes=notes)
 
 
@@ -253,9 +259,9 @@ def project_for_item(kind: str, item_id: int) -> int:
         return int(row["project_id"])
 
 
-def load_project_data(project_id: int) -> ProjectData:
+def load_project_data(project_id: int, *, sections: Collection[str] | None = None) -> ProjectData:
     with db_session() as connection:
-        return project_detail(connection, project_id)
+        return project_detail(connection, project_id, sections=sections)
 
 
 def load_project_page(project_id: int) -> dict[str, object]:

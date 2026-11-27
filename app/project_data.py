@@ -1,4 +1,4 @@
-"""One complete project projection shared by UI, Markdown and PDF workflows."""
+"""Project projection shared by UI, Markdown and PDF workflows."""
 
 from dataclasses import dataclass, fields
 import sqlite3
