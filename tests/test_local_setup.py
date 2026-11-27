@@ -18,12 +18,14 @@ def batch(path, *, cwd, env, args="", timeout=30):
                           capture_output=True, text=True, errors="replace", timeout=timeout)
 
 
-def test_daily_check_from_other_directory_is_offline_and_does_not_open_database(tmp_path):
-    env = {**os.environ, "PIP_NO_INDEX": "1", "PROJMEMO_DB_PATH": str(tmp_path / "must-not-exist.db")}
-    result = batch(ROOT / "run-local.bat", cwd=tmp_path, env=env, args="--check")
+@pytest.mark.parametrize("entry", ["run-local.bat", "run-dev.bat"])
+def test_daily_check_from_other_directory_is_offline_and_does_not_open_database(tmp_path, entry):
+    data = tmp_path / "must-not-exist"
+    env = {**os.environ, "PIP_NO_INDEX": "1", "PROJMEMO_DB_PATH": str(data / "fixture.db")}
+    result = batch(ROOT / entry, cwd=tmp_path, env=env, args="--check")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "Local environment is ready" in result.stdout
-    assert not Path(env["PROJMEMO_DB_PATH"]).exists()
+    assert not data.exists()
     script = (ROOT / "run-local.bat").read_text()
     assert "pip install" not in script and "activate.bat" not in script
 

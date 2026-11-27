@@ -230,7 +230,7 @@ setup-local.bat
 run-local.bat
 ```
 
-只檢查環境、不啟動服務或開啟資料庫：`run-local.bat --check`。缺少 `.venv`／依賴會顯示修復指引並以非零代碼結束，不會自動連網安裝。安裝腳本也會檢查 venv／pip／依賴失敗，不在失敗後繼續啟動。
+`run-local.bat --check` 只檢查環境，可離線執行，不啟動服務、不取得資料庫鎖，也不開啟資料庫。缺少 `.venv`／依賴會顯示修復指引並以非零代碼結束，不會自動連網安裝。安裝腳本也會檢查 venv／pip／依賴失敗，不在失敗後繼續啟動。
 
 或手動執行：
 
@@ -257,9 +257,11 @@ python -m app.launcher --dev
 
 兩者固定 `127.0.0.1`、單 worker，從 `8000` 起實際綁定可用 port 並持有 socket 交給服務，不再使用先探測後釋放的方式。衝突時最多嘗試 100 個 port，終端機顯示實際網址；全部不可用時非零結束。可用 `--port 8123 --port-end 8130` 限定範圍，不開放 LAN host／多 worker 選項。本機 SQLite 預設在 `data/projmemo.db`，已加入 `.gitignore`。
 
-啟動及安裝 batch 會固定切換至自己的目錄；手動 Python 指令仍請從專案根目錄執行。重啟或重載前請先儲存未完成的內容；完成後重新整理頁面，並視需要重新解鎖保管庫。**不要同時啟動兩份服務共用同一份資料庫**；切換模式時先停止原本服務。開發模式有監督程序與一個應用 worker，不是多 worker 部署。不要用手動 Uvicorn 指令繞過本機／單 worker 限制，詳見 [本機維運](docs/local-operations.md)。
+啟動及安裝 batch 會固定切換至自己的目錄。手動 Python 指令請從專案根目錄執行。重啟或重載前請先儲存未完成的內容，完成後重新整理頁面，並視需要重新解鎖保管庫。
 
-可用 `PROJMEMO_DB_PATH` 指定另一個 SQLite 路徑；PDF 字型可由 `PROJMEMO_PDF_FONT`、`PROJMEMO_PDF_BOLD_FONT` 指定。更換資料庫前請先停止程式並備份。
+正式啟動器會在綁定 port 和初始化之前鎖定資料庫。若顯示 `DATABASE_IN_USE`，請先停止原服務再切換模式，或用 `PROJMEMO_DB_PATH` 指定另一份 SQLite 資料庫。不同資料庫可以各自啟動，port 衝突時仍可使用下一個可用 port。請使用 batch 或 `python -m app.launcher`，以套用資料庫保護和單 worker 設定。[資料庫啟動鎖](docs/local-operations.md#資料庫啟動鎖)
+
+PDF 字型可由 `PROJMEMO_PDF_FONT`、`PROJMEMO_PDF_BOLD_FONT` 指定。更換資料庫前請先停止程式並備份。
 
 若要手動指定 port：
 

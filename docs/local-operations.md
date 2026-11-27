@@ -16,7 +16,15 @@ Windows 正式入口使用 Selector 相容性策略，避免 Python 3.12.10 Proa
 
 預設從 8000 至 8099；`PROJMEMO_PORT` 或優先的 `--port` 可改起點（1–65535）。最多嘗試 100 個 port，上限截在 65535；`--port-end` 可縮小範圍。例：`run-local.bat --port 8123 --port-end 8130`。不是 TCP 探測後重新綁定：launcher 直接 bind/listen 並持有同一 socket，交由 Uvicorn（包含 Windows reload child）使用；被占用／系統保留的 port 才往下試，其餘網路錯誤立即失敗。不終止其他使用者的服務。
 
-環境或參數錯誤／無可用 port 回傳非零（通常 2，缺 venv 為 1），一般模式啟動失敗回傳 3。終端機網址表示 socket 已保留，需等待 application startup complete 才代表已就緒。開發監督程序在子程序啟動錯誤後可能仍存活、等待修正，不能只憑監督程序存活判斷成功。Ctrl+C 停止服務。`--check` 不 bind、不開 DB、不安裝套件。
+環境或參數錯誤／無可用 port 回傳非零（通常 2，缺 venv 為 1），一般模式啟動失敗回傳 3。終端機網址表示 socket 已保留，需等待 application startup complete 才代表已就緒。開發監督程序在子程序啟動錯誤後可能仍存活、等待修正，請以 `/health/ready` 確認。Ctrl+C 停止服務。`--check` 不取得資料庫鎖、不 bind、不開 DB、不安裝套件。
+
+## 資料庫啟動鎖
+
+`run-local.bat`、`run-dev.bat` 與 `python -m app.launcher` 先解析 `PROJMEMO_DB_PATH` 的實際路徑，再取得作業系統鎖，之後才綁定 port 或初始化 SQLite。`DATABASE_IN_USE` 回傳 2，請先停止使用同一份 DB 的服務，或指定另一份資料庫。不同資料庫可同時就緒。以另一份 DB 作開發或測試時，可指定獨立目錄，讓 DB、備份與日誌分開。
+
+鎖使用 DB 同層的 `.projmemo-locks/` 內同名空檔。監督程序與開發 worker 各持有同一鎖的控制代碼，重載時由監督程序持續持有。程序異常結束後，作業系統會釋放該程序的控制代碼。只要還有 worker 服務，第二份仍會被拒絕。所有持有者結束後可直接重開，空檔留在原位。請勿在服務執行時刪除或搬移鎖目錄。[Windows 檔案共享](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew) · [Windows 控制代碼複製](https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-duplicatehandle) · [Linux flock](https://man7.org/linux/man-pages/man2/flock.2.html)
+
+`DATABASE_LOCK_FAILED` 表示無法在 DB 目錄保留鎖，請檢查路徑及權限，DB 路徑須在 `.projmemo-locks/` 外。`DATABASE_HARDLINK` 表示同一資料庫檔案有多個硬連結名稱，請使用獨立的 SQLite 檔案，以免日誌檔名稱不同而損壞資料。連線期間由 SQLite 與程序內操作准入保護交易，外部直接執行的 Uvicorn 或 SQLite 工具不會取得啟動鎖。[SQLite 硬連結說明](https://www.sqlite.org/howtocorrupt.html#_multiple_links_to_the_same_file)
 
 ## 依賴維護
 

@@ -11,6 +11,7 @@ htmlcov/
 # Local application data
 data/
 *.db
+.projmemo-locks/
 
 # Local environment files
 .env

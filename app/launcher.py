@@ -4,11 +4,14 @@ import argparse
 import asyncio
 from contextlib import contextmanager
 import errno
+from functools import partial
 import importlib
 import os
 from pathlib import Path
 import socket
 import sys
+
+from .database_lock import DatabaseLockError, reserve_database
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "127.0.0.1"
@@ -86,12 +89,17 @@ def server_loop_policy():
         asyncio.set_event_loop_policy(previous)
 
 
-def serve(reserved, *, development=False):
+def serve(reserved, *, development=False, database_lock=None):
     with server_loop_policy():
-        return _serve(reserved, development=development)
+        return _serve(reserved, development=development, database_lock=database_lock)
 
 
-def _serve(reserved, *, development=False):
+def _run_reload_worker(server, database_lock, *, sockets):
+    with database_lock:
+        server.run(sockets=sockets)
+
+
+def _serve(reserved, *, development=False, database_lock=None):
     import uvicorn
     from uvicorn.supervisors import ChangeReload
 
@@ -108,14 +116,15 @@ def _serve(reserved, *, development=False):
     mode = "development reload" if development else "normal"
     print(f"ProjMemo [{mode}], single worker: http://{HOST}:{port}/ (waiting for application startup)", flush=True)
     if development:
+        reloader = ChangeReload
         if sys.platform == "win32":
             from multiprocessing import get_context
             from .windows_reload import ReloadServer, WindowsReload
             stop_event = get_context("spawn").Event()
             server = ReloadServer(config, stop_event)
-            WindowsReload(config, target=server.run, sockets=[reserved], stop_event=stop_event).run()
-        else:
-            ChangeReload(config, target=server.run, sockets=[reserved]).run()
+            reloader = partial(WindowsReload, stop_event=stop_event)
+        target = partial(_run_reload_worker, server, database_lock) if database_lock is not None else server.run
+        reloader(config, target=target, sockets=[reserved]).run()
         return 0
     server.run(sockets=[reserved])
     return 0 if server.started else 3
@@ -129,20 +138,22 @@ def main(argv=None):
     if args.check:
         print("Local environment is ready. No packages were installed and no database was opened.")
         return 0
-    reserved = None
+    from .db import configured_database_path
+
     try:
-        reserved = bind_local_socket(args.port, args.port_end)
-        if reserved.getsockname()[1] != args.port:
-            print(f"Requested port {args.port} is unavailable; selected {reserved.getsockname()[1]}.", flush=True)
-        return serve(reserved, development=args.dev)
+        with reserve_database(configured_database_path()) as database_lock:
+            with bind_local_socket(args.port, args.port_end) as reserved:
+                if reserved.getsockname()[1] != args.port:
+                    print(f"Requested port {args.port} is unavailable; selected {reserved.getsockname()[1]}.", flush=True)
+                return serve(reserved, development=args.dev, database_lock=database_lock)
     except KeyboardInterrupt:
         return 0
+    except DatabaseLockError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 2
     except (OSError, RuntimeError):
         print(f"ERROR: Cannot start ProjMemo on loopback ports {args.port}-{args.port_end}. Check port availability and local permissions.", file=sys.stderr)
         return 2
-    finally:
-        if reserved is not None:
-            reserved.close()
 
 
 if __name__ == "__main__":

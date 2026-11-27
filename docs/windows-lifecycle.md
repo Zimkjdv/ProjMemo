@@ -20,7 +20,8 @@
 - 每例在 `data/windows-lifecycle-*` 建立獨立 SQLite 與假專案、備註、加密帳號；先指定 DB 路徑才啟動。重載副本只複製小型 venv 啟動器／設定，唯讀使用既有依賴，不安裝套件、不更動原 `.venv` 或正式 DB。
 - `tests/windows_console.py` 以 base Python 在 **NEW_CONSOLE、隱藏視窗**啟動，先核對主控台只有控制器自己，才建立測試程序。Windows venv redirector 會多出一個程序，因此不拿它當主控台控制器。沒有附加到使用者的既有終端機。
 - 正常停止送出 Windows `CTRL_C_EVENT`，不是 `terminate()`／`taskkill`。batch 若詢問是否中止，輸入 N 讓停止後的正常退出碼流程完成。控制器不使用可繼承的忽略 Ctrl+C 旗標。
-- 每輪送 64 次、最多 8 條並行的假資料 GET／RST，重設連線後仍須 ready。開發模式另外變更**副本**的 probe 檔，確認新 worker PID、重新就緒、舊解鎖 session 失效。
+- 每輪送 64 次、最多 8 條並行的假資料 GET／RST，重設連線後仍須 ready。開發模式另外變更**副本**的 probe 檔，確認新 worker PID、重新就緒、舊解鎖 session 失效，且同一資料庫仍受啟動鎖保護。
+- `tests/test_launcher.py` 另以隔離 DB 測試同一 DB 的兩種模式互斥、不同 DB 同時就緒。只終止測試用開發監督程序時，仍可連到 worker，且同 DB 的第二次啟動會被拒絕。再終止該 worker 後驗證重開。
 - 可加獨立 Chromium 真正頁面導覽與取消，僅連線該測試 origin、先核對假專案名稱，不連外網或接手使用者開啟的 Chrome。先關閉測試瀏覽器，再測停止。
 - Ctrl+C 後 **5 秒內**必須正常退出，輸出含 application shutdown complete、沒有 traceback／WinError／callback error，沒有強制清理。超時或錯誤一律失敗；只對本輪明確建立的測試程序樹做失敗清理，不能把清理算通過。
 - 停止後同 port 可重新綁定，DB 位元組不變、`integrity_check` 正常，以原假主密碼仍能解密帳號；確認 shutdown 日誌與密碼不出現在日誌。正常結束自動移除該例精確的私有目錄，不批次刪除 data。
@@ -43,9 +44,9 @@ $env:PROJMEMO_WINDOWS_BROWSER = '1'
 
 ## 適用限制
 
-Selector 在 Windows 有 512 sockets 上限，不支援 asyncio subprocess／pipe；目前個人本機服務不使用這些能力，不可將此策略直接擴張為多人／高併發版。直接執行 `uvicorn app.main:app` 不會經過這個 launcher 的政策與 Windows 重載 adapter；請使用 `run-local.bat`／`run-dev.bat`。
+Selector 在 Windows 有 512 sockets 上限，不支援 asyncio subprocess／pipe；目前個人本機服務不使用這些能力，不可將此策略直接擴張為多人／高併發版。請使用 `run-local.bat`／`run-dev.bat`，以套用資料庫啟動鎖、Selector 與 Windows 重載 adapter。[本機啟動](local-operations.md)
 
-自動驗收使用真正 OS console 事件，但不是使用者親手在特定 Windows Terminal／PowerShell 視窗按鍵或關閉視窗的驗收；不認證關窗 X、強制終止、斷電、外部 DB writer 或所有 Python／Uvicorn 版本。任意長交易不保證五秒內完成；不要把再次 Ctrl+C 的強制退出當成正常停止。若希望補人工觀察，可在隔離資料服務的終端機按一次 Ctrl+C，確認正常停止及重新啟動；不必操作正式資料。
+自動驗收在私有主控台實測 Ctrl+C，並另外測試強制終止隔離程序後的啟動鎖。關閉終端機視窗、斷電與其他 Python／Uvicorn 版本未納入驗收。外部 DB writer 也不在啟動鎖的範圍內。任意長交易可能超過五秒，再次 Ctrl+C 可能強制退出。
 
 ## 2026-10-20 最終結果
 

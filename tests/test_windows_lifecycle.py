@@ -23,6 +23,7 @@ import httpx
 import pytest
 
 from app import db, launcher
+from app.database_lock import DatabaseLockError, reserve_database
 from app.runtime import AppRuntime
 from app.services import accounts, content, projects, vault
 from app.vault import decrypt_secret
@@ -209,6 +210,8 @@ def test_formal_launcher_reset_ctrl_c_restart_and_data_preservation(monkeypatch,
                 ready(url, console)
                 if development:
                     reload_and_check_session(workspace, cycle, url, console, password)
+                    with pytest.raises(DatabaseLockError, match=r"\[DATABASE_IN_USE\]"):
+                        reserve_database(database)
                 if os.getenv("PROJMEMO_WINDOWS_BROWSER") == "1":
                     browser = subprocess.run(["node", str(ROOT / "tests/browser/launcher-navigation.cjs"), url],
                         cwd=ROOT, env=os.environ, capture_output=True, text=True, encoding="utf-8", timeout=30)

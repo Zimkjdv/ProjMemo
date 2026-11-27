@@ -6,6 +6,12 @@
 
 ## 2026-11-28
 
+### R17 同一資料庫的重複啟動保護
+
+- [x] **R17** 一般與開發模式依資料庫實際路徑取得作業系統鎖。已占用時在綁定 port 及初始化前提示 `DATABASE_IN_USE` 並以代碼 2 結束。不同資料庫可同時啟動，port 被其他程式占用時仍依原範圍換埠。[啟動與維運](docs/local-operations.md#資料庫啟動鎖)
+- [x] 開發監督程序與 worker 共用鎖，正常重載期間持續保護資料庫。新增 Windows 實機回歸，驗證同 DB 的兩種正式入口互斥、不同 DB 同時就緒，以及監督程序異常結束時 worker 仍能持鎖、兩者結束後可重開。兩個 batch 的 `--check` 可離線執行，連資料目錄也不建立。真實 Ctrl+C、重載及資料完整性一併驗證。[Windows 啟停驗證](docs/windows-lifecycle.md)
+- [x] Windows 完整 Python 回歸 **764 項通過、5 項略過**。四項需要建立目錄符號連結的權限，一項為 Linux CI 專用的 CJK 字形檢查。另以隔離目錄 junction 確認不同路徑指向同一資料庫時會共用鎖。
+
 ### B08 共用 SQLite 交易 authorizer
 
 - [x] **B08／A08** 資料庫遷移與主密碼更換共用 `app/sqlite_policy.py` 的 `atomic_write_authorizer`，沿用原模組的 callback 名稱。兩條流程仍各自安裝及解除限制，並管理交易提交、失敗回滾與後續處理。[資料庫遷移](docs/database-migrations.md) · [主密碼更換](docs/master-password-change.md)
