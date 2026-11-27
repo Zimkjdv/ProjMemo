@@ -12,7 +12,7 @@ async function drop(page, files) {
 }
 
 for (const locale of ['zh-Hant', 'en']) {
-  test(`${locale}: desktop backup dashboard, real activity, safe drop and advanced settings`, async ({ page, appURL }) => {
+  test(`${locale}: desktop backup dashboard, real activity, safe drop and advanced settings`, async ({ page, appURL }, testInfo) => {
     await language(page, appURL, locale); await page.goto(appURL + '/settings/backup');
     const preview = page.locator('[data-backup-preview-button]');
     await expect(preview).toBeDisabled();
@@ -38,7 +38,7 @@ for (const locale of ['zh-Hant', 'en']) {
         .filter(element => element.getClientRects().length && [...element.childNodes].some(child => child.nodeType === 3 && child.textContent.trim()))
         .map(element => parseFloat(getComputedStyle(element).fontSize))));
       expect(smallestText).toBeGreaterThanOrEqual(13);
-      await page.screenshot({ path: `data/backup-dashboard-${locale}-${width}.png`, fullPage: true });
+      await page.screenshot({ path: testInfo.outputPath(`backup-dashboard-${locale}-${width}.png`), fullPage: true });
     }
     const result = await page.request.get(appURL + '/settings/backup/download');
     expect(result.ok()).toBe(true); const buffer = await result.body();

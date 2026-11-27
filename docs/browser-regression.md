@@ -25,6 +25,20 @@ R10 補強 fixture 結束順序：先關閉該例測試頁面，再讓 `appURL` 
 
 上述是 R10 當時的界線。2026-10-20 已另外以正式 launcher 完成 Windows 補驗並加入 Selector／私有 Event 重載處理，沒有拿本 fixture 的結果代替；原始待辦移至 Changelog。四種正式入口、真正 OS Ctrl+C、真實檔案重載與獨立 Chromium 加強路徑見 [Windows 啟停驗證](windows-lifecycle.md)。本文件的歷史 R10／R13 輪次不追改成當時已完成正式補驗。
 
+## 截圖輸出
+
+備份儀表板、編輯／匯出、保管庫設定與主密碼更換的截圖使用 `testInfo.outputPath()`。Playwright 為各瀏覽器專案的每個案例分配子目錄，同一語言及寬度的截圖可用同名檔辨識，再從各專案的案例目錄取回。[Playwright 測試輸出路徑](https://playwright.dev/docs/api/class-testinfo#test-info-output-path)
+
+預設輸出為 `data/r08-browser-results/`。Playwright 在啟動時清理該輪的輸出目錄。若要保留不同輪的結果，請每輪用 `--output` 指定新的目錄。已安裝上節的 Firefox 與 Edge 時，可在專案根目錄執行下列命令。[Playwright 輸出目錄設定](https://playwright.dev/docs/api/class-testconfig#test-config-output-dir)
+
+```powershell
+$env:PROJMEMO_TEST_EDGE = '1'
+$output = Join-Path $PWD.Path "data/browser-results-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+npm test --prefix tests/browser -- --project=edge --project=firefox --output $output `
+    backup-dashboard.spec.cjs editing-exports.spec.cjs vault-settings.spec.cjs vault-rotation.spec.cjs
+Get-ChildItem -LiteralPath $output -Recurse -Filter '*.png'
+```
+
 ## 驗收內容
 
 | 每語言／引擎案例 | 檢查 |
@@ -45,7 +59,7 @@ R10 補強 fixture 結束順序：先關閉該例測試頁面，再讓 `appURL` 
 | 保管庫設定頁 | 單一狀態徽章、真實倒數／進度條及重新整理不延長期限；雙語 Switch 鍵盤操作、儲存／草稿分離、未變更停用、原生無 JavaScript 提交、鎖定仍可關閉敏感匯出但不能開啟。1280／1920 桌面等高、四欄提醒／紅框、圖示保留及跨分頁鎖定／狀態失敗遮蔽 |
 | 備份設定頁 | 真實下載產生紀錄、1280／1440／1920 等高及底部對齊、可見文字至少 13px、原生 filechooser／拖放不自動上傳、未選／空檔／多檔停用、檔名純文字；復原點表格先預覽再確認，自訂保留欄位切換保留草稿，無 JavaScript 可展開及儲存 |
 
-瀏覽器網路限制只允許當例 loopback origin；不造訪 example.invalid，不連外部帳號。失敗上下文只含假資料，存於忽略的 `data/r08-browser-results`；關閉 trace／錄影／自動失敗截圖，R09 案例另明確保存管理頁與垃圾桶確認頁的純假資料截圖供視覺檢查。CI 不上傳資料 artifacts。安裝依賴／引擎本身需要網路。
+瀏覽器網路限制只允許當例 loopback origin；不造訪 example.invalid，不連外部帳號。失敗上下文與明確保存的截圖只含假資料，預設存於 Git 忽略的 `data/r08-browser-results`。Trace、錄影及自動失敗截圖均停用。CI 不上傳資料 artifacts。安裝依賴／引擎本身需要網路。
 
 ## 驗收界線與原始規劃
 

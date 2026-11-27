@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const { test, expect, language } = require('./fixtures.cjs');
 
 for (const lang of ['zh-Hant', 'en']) {
-  test(`${lang}: templates, safe preview, stale results and paged editors`, async ({ page, appURL }) => {
+  test(`${lang}: templates, safe preview, stale results and paged editors`, async ({ page, appURL }, testInfo) => {
     await language(page, appURL, lang);
     await page.goto(appURL + '/projects/1?notes_size=10');
     await page.locator('#project-notes > .add-form > summary').click();
@@ -51,10 +51,10 @@ for (const lang of ['zh-Hant', 'en']) {
     expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])))
       .not.toContain('Newer draft');
     // Screenshot contains fake data only and stays under ignored test output.
-    await page.screenshot({ path: `data/r12-editor-${lang}.png`, fullPage: false });
+    await page.screenshot({ path: testInfo.outputPath(`r12-editor-${lang}.png`), fullPage: false });
   });
 
-  test(`${lang}: configured download keeps independent document language`, async ({ page, appURL }) => {
+  test(`${lang}: configured download keeps independent document language`, async ({ page, appURL }, testInfo) => {
     await language(page, appURL, lang);
     await page.goto(appURL + '/projects/1/export');
     await page.locator('[name="document_language"]').selectOption(lang === 'en' ? 'zh-Hant' : 'en');
@@ -68,7 +68,7 @@ for (const lang of ['zh-Hant', 'en']) {
     expect(content).not.toContain('Fixture note');
     expect(content).toContain('Browser fixture / 瀏覽器範例');
     await expect(page.locator('.export-options button[type="submit"]')).toBeEnabled();
-    await page.screenshot({ path: `data/r12-export-${lang}.png` });
+    await page.screenshot({ path: testInfo.outputPath(`r12-export-${lang}.png`) });
   });
 
   test(`${lang}: native preview and templates do not save notes`, async ({ browser, appURL }) => {

@@ -6,7 +6,7 @@ const secret = 'R13 browser synthetic account secret';
 
 for (const locale of ['zh-Hant', 'en']) {
   for (const native of [false, true]) {
-    test(`${locale}: ${native ? 'native' : 'enhanced'} password change, retry and old-key recovery`, async ({ browser, appURL }) => {
+    test(`${locale}: ${native ? 'native' : 'enhanced'} password change, retry and old-key recovery`, async ({ browser, appURL }, testInfo) => {
       const context = await browser.newContext({ javaScriptEnabled: !native });
       let peer;
       try {
@@ -62,7 +62,7 @@ for (const locale of ['zh-Hant', 'en']) {
         await unlock.locator('button').click();
         await expect(page.locator('.vault-page')).toHaveAttribute('data-vault-state', 'unlocked');
         await page.locator('.vault-rotation-details > summary').click();
-        await page.screenshot({ path: `data/r13-vault-${locale}-${native ? 'native' : 'enhanced'}.png`, fullPage: true });
+        await page.screenshot({ path: testInfo.outputPath(`r13-vault-${locale}-${native ? 'native' : 'enhanced'}.png`), fullPage: true });
         await page.goto(appURL + '/settings/backup');
         const recovery = page.locator('a[href*="/settings/backup/files/projmemo-pre-vault-change-"]');
         await expect(recovery).toHaveCount(1);

@@ -28,7 +28,7 @@ for (const locale of ['zh-Hant', 'en']) {
   for (const native of [false, true]) {
     test.describe(`${locale} ${native ? 'native' : 'enhanced'} vault settings`, () => {
       test.use({ javaScriptEnabled: !native });
-      test('single badge, accessible switch, saved/draft policy, desktop layout and locked safeguards', async ({ page, appURL }) => {
+      test('single badge, accessible switch, saved/draft policy, desktop layout and locked safeguards', async ({ page, appURL }, testInfo) => {
         await language(page, appURL, locale);
         await page.goto(appURL + '/settings/vault');
         await expect(page.locator('.header-nav [aria-current="page"]')).toHaveAttribute('href', '/settings/vault');
@@ -56,7 +56,7 @@ for (const locale of ['zh-Hant', 'en']) {
           expect(flow.stepTops.every(top => Math.abs(top - flow.labelTop) < 1)).toBe(true);
           expect(flow.firstLeft).toBeGreaterThanOrEqual(flow.labelRight);
           expect(flow.lastRight).toBeLessThanOrEqual(flow.right + 1);
-          await page.screenshot({ path: `data/vault-ui-${locale}-${native ? 'native' : 'enhanced'}-${width}.png`, fullPage: true });
+          await page.screenshot({ path: testInfo.outputPath(`vault-ui-${locale}-${native ? 'native' : 'enhanced'}-${width}.png`), fullPage: true });
         }
         const toggle = page.getByRole('switch');
         const save = page.locator(policyForm + ' button[type="submit"]');
