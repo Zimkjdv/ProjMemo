@@ -199,7 +199,7 @@ def test_content_lookup_uses_existing_project_scoped_indexes_and_never_creates_s
         assert "SEARCH projects USING INDEX idx_projects_lifecycle" in plan
         for name in ("idx_urls_project_order", "idx_notes_project_order", "idx_checklist_project_order", "idx_environment_project_order", "idx_accounts_project_order"):
             assert name in plan
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
         assert connection.execute("SELECT name FROM sqlite_master WHERE sql LIKE '%VIRTUAL TABLE%'").fetchall() == []
     assert database.read_bytes() == before
 

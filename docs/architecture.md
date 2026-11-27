@@ -19,7 +19,7 @@ app/main.py：create_app()、lifespan、middleware 與錯誤處理
 
 | 模組 | 責任與限制 |
 | --- | --- |
-| `main.py` | 組裝 app、掛載 static／九個 router、全域 CSRF 依賴及錯誤處理；啟動先儲存預檢與日誌、遷移，再每 30 秒清理 session／備份預覽，停止時清理暫存、取消工作並關閉自有日誌。不放 SQL／表單業務邏輯。 |
+| `main.py` | 組裝 app、掛載 static 與 router、全域 CSRF 依賴及錯誤處理；啟動先儲存預檢與日誌、遷移，再每 30 秒清理 session／備份預覽，停止時清理暫存、取消工作並關閉自有日誌。不放 SQL／表單業務邏輯。 |
 | `launcher.py`／`database_lock.py` | 正式入口先依實際 DB 路徑取得程序間鎖，再保留 loopback socket 並以單 worker 啟動。開發監督程序和 worker 共用鎖，持續涵蓋重載。Windows 服務期間採 Selector 相容性政策，結束時恢復。 |
 | `operations.py` | 安全錯誤摘要、64 MiB 基本空間與可寫預檢、唯讀 readiness，不存放請求內容或密碼。 |
 | `windows_reload.py` | Windows 正式 launcher 的重載相容性分層：保留 Uvicorn 監看與 socket handoff、縮短閒置等待以便處理訊號，以私有 Event 等待舊 worker 正常結束再替換，避免重載廣播 Ctrl+C；第一個 console 訊號不因 Event 競態變成強制退出。不提供 HTTP 停機 API、不改 Linux；依賴鎖定版本的 reloader／訊號介面，升級須重跑 [正式啟停驗證](windows-lifecycle.md)。 |
@@ -27,6 +27,7 @@ app/main.py：create_app()、lifespan、middleware 與錯誤處理
 | `routers/` | 保留既有 URL、參數、表單預設值及回應格式。讀取 Request／cookie，呼叫服務，處理 HTML／JSON、下載、303 及安全 cookie／header；不執行 SQL 或自行提交交易。 |
 | `services/projects.py`／`workspace.py` | 共用專案與非備註查詢、列表／搜尋、修改與 `touch_project()`。預設載入完整 `ProjectData`，設定式匯出可只載入所選章節。Workspace 採 COUNT／LIMIT／OFFSET 提供 UI 專用 10／20／50 分頁，依備註 ID 定位搜尋命中及深頁表單錯誤。 |
 | `services/content.py`／`accounts.py` | 內容驗證、資料修改與專案更新時間在同一交易內；帳號金鑰取得與密文寫入共用 DB admission／writer，避免主密碼更換後寫回舊金鑰密文；帳號 ID 先建立再加密，失敗整筆回滾。reveal 在解密前及回傳前檢查解鎖，避免到期後回傳明文。 |
+| `routers/note_history.py`／`services/note_history.py` | 單筆備註版本分頁、差異、復原與明確清理，以及預設關閉的記錄偏好。一般編輯和復原在同一交易寫入舊版本與目前備註。復原與清理在取得 writer 後核對確認狀態。歷程回應使用 `no-store`。[備註歷程](note-history.md) |
 | `services/vault.py` | 設定／解鎖、限流、session、敏感匯出政策與 R13 主密碼更換。排他維護先等待舊 HTTP 作業完成，先快照再單一 writer 交易重加密，提交後於重新開放前清除全部 session；不確定結果阻擋資料存取。底層保留 Argon2id／AES-GCM、KDF 參數及 AAD 格式，見 [更換與復原](master-password-change.md)。 |
 | `services/lifecycle.py` | 確認名稱／勾選／revision、封存／垃圾桶／復原及先快照再永久刪除；單筆寫入交易保留原分類、CASCADE 子資料，提交後撤銷 session。共用父專案查詢與 `touch_project` 阻擋垃圾桶的舊讀寫入口。 |
 | `services/backups.py` | 頁面真實數量、下載產生紀錄、上傳／既有復原點預覽及狀態比對、還原與 session 撤銷、保留策略／清理編排及恢復檔案路徑檢查。既有復原點先複製至相同私有暫存，不直接還原原檔。`backup.py` 保有 SQLite 級驗證、快照、排他與回復。上傳 HTTP 檔案由 router 關閉。 |
@@ -56,18 +57,19 @@ ASGI 入口仍是 `app.main:app`；日常透過 `run-local.bat`／`python -m app
 
 ## SQLite 資料模型
 
-現行 schema **v4**：八張業務表、一張遷移紀錄表、七個量測查詢索引與一個生命週期索引。`projects.id` 是下列五類內容的父項，外鍵刪除規則為 CASCADE；永久刪除只允許垃圾桶專案，需確認並先完成完整快照。封存仍可編輯，垃圾桶父專案則阻擋內容、匯出及密碼讀取，見 [生命週期](project-lifecycle.md)。
+現行 schema **v5** 包含九張業務表、遷移紀錄表、七個量測查詢索引、生命週期索引與備註歷程索引。`projects.id` 是下列五類內容的父項，備註又是歷程的父項。外鍵刪除規則為 CASCADE。永久刪除只允許垃圾桶專案，需確認並先完成完整快照。封存專案仍可編輯，垃圾桶專案的內容、歷程、匯出及密碼讀取均受限制。[專案生命週期](project-lifecycle.md)
 
 | 表 | 內容 |
 | --- | --- |
 | `projects` | 名稱、說明、狀態、負責人、標籤與建立／更新時間；v4 追加封存／垃圾桶時間及每次寫入遞增的確認版本 revision。 |
 | `project_urls` | 專案連結的類型、名稱、URL、說明。 |
 | `notes` | 類別、優先級、標題、Markdown 本文。 |
+| `note_revisions` | 備註的前一版本欄位、時間與父備註 ID，依版本 ID 由新到舊讀取。 |
 | `checklist_items` | 交接類別、內容、負責人、完成狀態及備註。 |
 | `environment_variables` | 變數名稱、環境、用途、Secret 位置／負責人；不保存變數實際 Secret 值。 |
 | `access_accounts` | 帳號 metadata；只有實際密碼以 `secret_ciphertext`／`secret_nonce` 加密保存。 |
 | `vault_config` | 單筆 salt、驗證密文、nonce 與 KDF 參數；不保存主密碼或解密金鑰。 |
-| `app_settings` | 單筆敏感匯出政策，預設關閉。 |
+| `app_settings` | 敏感匯出與備註歷程預設關閉，手動清理的預設保留份數為 20。 |
 | `schema_migrations` | 自 v2 起的版本、固定名稱、UTC 套用時間；與 `PRAGMA user_version` 一致。 |
 
 完整欄位與索引定義在 `app/migrations.py`。`app/schema_validation.py` 供啟動／還原共用，`app/db.py` 負責逐版交易、升級前快照與錯誤復原。細節見 [SQLite 結構升級與復原](database-migrations.md)；v3 只新增量測過的索引，不切換 WAL 或重寫密文。效能、鎖等待與當時的 UI 分頁／草稿評估見 [R03 量測報告](performance-r03.md)；實際 UI 伺服器端分頁及草稿保護已由 R05 交付，現行行為見 [備註分頁](note-paging.md)。

@@ -71,6 +71,10 @@ def inspect_backup(path):
                         if "access_accounts" in tables else 0)
         allow_export = (bool(connection.execute("SELECT allow_secret_export FROM app_settings WHERE id=1").fetchone()[0])
                         if "app_settings" in tables else False)
+        note_history_enabled = version >= 5 and bool(connection.execute(
+            "SELECT note_history_enabled FROM app_settings WHERE id=1",
+        ).fetchone()[0])
+        note_history_count = connection.execute("SELECT COUNT(*) FROM note_revisions").fetchone()[0] if version >= 5 else 0
         latest = connection.execute("SELECT MAX(updated_at) FROM projects").fetchone()[0]
         try:
             latest = datetime.fromisoformat(latest).isoformat(sep=" ") if latest else None
@@ -78,6 +82,8 @@ def inspect_backup(path):
             latest = None
         return {"version": version, "counts": counts, "active": active, "archived": archived, "trash": trash,
                 "vault_initialized": initialized, "secret_count": secret_count, "allow_secret_export": allow_export,
+                "note_history_enabled": note_history_enabled,
+                "note_history_count": note_history_count,
                 "latest_project_update": latest}
     finally:
         connection.close()

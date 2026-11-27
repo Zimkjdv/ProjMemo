@@ -34,6 +34,8 @@ data/backups/projmemo-pre-delete-YYYYMMDD-HHMMSS-microseconds.sqlite3
 
 資料備份頁將還原前與永久刪除前快照合併列出最近 10 份、分別標示來源；檔案**不自動刪除**。可下載後按既有備份流程還原。完整備份也包含封存／垃圾桶標記；從刪除前快照還原後，專案先回到垃圾桶，再到管理頁按「復原專案」。
 
+移至垃圾桶會保留備註的歷史版本。永久刪除專案時，相關歷程會隨備註從現行資料庫刪除，刪除前復原點仍保留這些版本。[備註歷程](note-history.md)
+
 注意事項：
 
 - 復原點包含**整個資料庫**，不是單一專案匯出；還原會取代所有專案與設定，勿用舊快照覆蓋尚未另存的新資料。需要合併單一專案並非本項功能。
@@ -44,6 +46,6 @@ data/backups/projmemo-pre-delete-YYYYMMDD-HHMMSS-microseconds.sqlite3
 
 ## Schema 與驗證
 
-v4 追加 `projects.archived_at`、`deleted_at`（空字串表示未標記）、`revision`（非負整數）及 `idx_projects_lifecycle`。不修改已發布的 v1–v3 migration；升級沿用前快照、原子交易、失敗復原及重啟不重複套用。支援 v0–v3 舊備份，拒絕版本／生命週期欄位不符、錯誤時間／revision 或索引結構。
+v4 追加 `projects.archived_at`、`deleted_at`（空字串表示未標記）、`revision`（非負整數）及 `idx_projects_lifecycle`。升級沿用前快照、原子交易、失敗復原及重啟不重複套用。現行程式支援 v0–v4 舊備份，拒絕版本與生命週期欄位不符、錯誤時間、revision 或索引結構。[資料庫升級與復原](database-migrations.md)
 
 回歸包含全部 16 種內容變更在垃圾桶中回滾、過期確認與並行送出、普通／敏感匯出及 reveal 阻擋、DELETE／WAL 快照、備份／驗證／提交失敗、五類 CASCADE 與不相關資料保留、加密帳號復原、雙語原生表單／重送、分類篩選分頁、v3 升級／失敗回復及無 JavaScript 瀏覽器操作。測試只用暫存假資料，不能指向正式 DB。

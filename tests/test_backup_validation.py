@@ -10,6 +10,12 @@ from app.migrations import LIFECYCLE_INDEXES, QUERY_INDEXES
 from app.vault import create_vault, decrypt_secret, encrypt_secret, unlock_vault, VaultError
 
 
+def remove_note_history_schema(connection):
+    connection.execute("DROP TABLE note_revisions")
+    for column in ("note_history_enabled", "note_history_keep"):
+        connection.execute(f"ALTER TABLE app_settings DROP COLUMN {column}")
+
+
 @pytest.fixture
 def backup(tmp_path, monkeypatch):
     path = tmp_path / "upload.sqlite3"
@@ -35,6 +41,7 @@ def test_supported_backup_preserves_decryption_and_legacy_schema(backup):
         assert decrypt_secret(key, 1, 1, row["secret_ciphertext"], row["secret_nonce"]) == "test-only-account-secret"
         connection.execute("PRAGMA user_version = 0")
         connection.execute("DROP TABLE schema_migrations")
+        remove_note_history_schema(connection)
         for statement in QUERY_INDEXES + LIFECYCLE_INDEXES:
             connection.execute(f"DROP INDEX {statement.split()[2]}")
         for column in ("archived_at", "deleted_at", "revision"):
@@ -99,6 +106,7 @@ def test_unlock_rejects_invalid_metadata_without_deriving_key(backup, monkeypatc
 def test_legacy_restore_creates_missing_vault_tables(backup, tmp_path, monkeypatch):
     with sqlite3.connect(backup) as connection:
         connection.execute("DROP TABLE schema_migrations")
+        remove_note_history_schema(connection)
         for statement in QUERY_INDEXES + LIFECYCLE_INDEXES:
             connection.execute(f"DROP INDEX {statement.split()[2]}")
         for column in ("archived_at", "deleted_at", "revision"):

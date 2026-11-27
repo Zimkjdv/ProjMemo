@@ -13,7 +13,7 @@ from app.backup_plans import BackupPlans
 from app.db import init_db
 from app.errors import ApplicationError
 from app.main import create_app
-from app.migrations import MIGRATIONS
+from app.migrations import MIGRATIONS, SCHEMA_VERSION
 from app.runtime import AppRuntime
 from app.services import backups
 from app.vault import create_vault, decrypt_secret, encrypt_secret, unlock_vault
@@ -191,7 +191,7 @@ def test_state_marker_detects_changes_after_embedded_nul(sources):
         assert restore(client, token).status_code == 409
 
 
-@pytest.mark.parametrize("version,vault", [(0, False), (0, True), (1, True), (2, True), (3, True)])
+@pytest.mark.parametrize("version,vault", [(0, False), (0, True), (1, True), (2, True), (3, True), (4, True)])
 def test_old_backup_preview_does_not_migrate_but_confirmation_does(sources, tmp_path, version, vault):
     current, _ = sources
     old = legacy_database(tmp_path / "old.db", version=min(version, 1), vault=vault)
@@ -206,10 +206,10 @@ def test_old_backup_preview_does_not_migrate_but_confirmation_does(sources, tmp_
     with TestClient(create_app(), follow_redirects=False) as client:
         response = preview(client, old)
         token = token_from(response)
-        assert f"v{version}" in response.text and "v4" in response.text
+        assert f"v{version}" in response.text and f"v{SCHEMA_VERSION}" in response.text
         assert old.read_bytes() == before
         assert restore(client, token).status_code == 303
-        assert inspect_backup(current)["version"] == 4
+        assert inspect_backup(current)["version"] == SCHEMA_VERSION
         assert list((recovery_directory(current) / "migrations").glob("*.sqlite3"))
 
 

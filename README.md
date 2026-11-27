@@ -14,6 +14,7 @@ ProjMemo 是一個以本機 Python `.venv` 執行的個人專案備註與交接�
 - [保管庫安全說明](docs/vault-security.md)：主密碼、salt、加密金鑰及 session 的關係。
 - [本機請求保護](docs/local-web-security.md)：Host、來源、CSRF 與程式呼叫方式。
 - [資料庫升級與復原](docs/database-migrations.md)：schema 版本、逐版 migration、升級前快照及失敗處理。
+- [備註修改歷程](docs/note-history.md) 說明啟用、比較、復原、清理及備份資料範圍。
 - [備份預覽與保留策略](docs/backup-experience.md)：還原前比較、10 分鐘確認、手動清理復原點及完整備份加密評估。
 - [專案生命週期](docs/project-lifecycle.md)：封存、垃圾桶、復原、永久刪除與刪除前復原點。
 - [搜尋與交接效率](docs/search-handover.md)：內容搜尋、負責人／標籤篩選、交接進度、未完成檢視與 FTS 量測決策。
@@ -80,6 +81,7 @@ ProjMemo 是一個以本機 Python `.venv` 執行的個人專案備註與交接�
 - 可記錄一般備註、注意事項、Known Issues 與 Workarounds
 - 可設定備註優先等級
 - 可編輯與刪除備註
+- 從備註的更多選單開啟「備註歷程」，可選擇啟用修改前版本記錄，再比較、復原或手動清理。[備註歷程操作](docs/note-history.md)
 
 ### 3. Handover Checklist
 
@@ -193,7 +195,7 @@ ProjMemo 是一個以本機 Python `.venv` 執行的個人專案備註與交接�
 - `vault_config`：salt、加密驗證資料及 Argon2id 參數；不保存主密碼或解密金鑰。
 - `app_settings`：是否允許額外的敏感匯出，預設關閉。
 
-實際 schema 與逐版定義以 `app/migrations.py` 為準，由 `app/db.py` 管理交易、快照與失敗復原。`PRAGMA user_version` 現為 **4**：八張業務表、`schema_migrations` 紀錄表、七個量測索引與生命週期索引。v4 追加封存／垃圾桶時間與確認用 revision，不改既有 ID 或密文。支援 v0（完整五表或八表）、v1／v2／v3 升級；紀錄自 v2 起保存名稱與 UTC 執行時間，不補造 v1 歷史。已是最新版時不重複套用、不新增快照；版本／紀錄／結構或必要索引不符則拒絕啟動或還原。操作與限制見 [資料庫升級與復原](docs/database-migrations.md)。
+實際 schema 與逐版定義以 `app/migrations.py` 為準，由 `app/db.py` 管理交易、快照與失敗復原。`PRAGMA user_version` 現為 **5**，新增備註歷程表、索引與設定。支援 v0（完整五表或八表）及 v1–v4 升級，保留既有資料 ID 與保管庫密文。遷移紀錄自 v2 起保存名稱與 UTC 執行時間。已是最新版時只驗證結構，版本、紀錄或必要結構不符時拒絕啟動或還原。[資料庫升級與復原](docs/database-migrations.md)
 
 寫入服務會先預留 SQLite writer，SQL 鎖等待明確為一秒；忙碌時回滾並回覆 503／Retry-After，不自動重送資料。備份 API 另限制連續鎖等待，不限制健康複製的總時間。索引不改變資料排序、保管庫加密或完整匯出；備註伺服器端分頁與 R05 草稿保護已交付，畫面只讀當頁，匯出仍讀全部資料。見 [量測、代價與設計](docs/performance-r03.md)。
 

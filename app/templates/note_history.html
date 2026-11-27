@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_timestamps.html" import timestamp %}
+{% block title %}{{ t('備註歷程') }}｜ProjMemo{% endblock %}
+{% block content %}
+{% set history_url = '/note-history/' ~ note.id %}
+<section class="panel note-history-panel">
+  <h1>{{ t('備註歷程') }}</h1>
+  <p class="project-summary">{{ note.title }}</p>
+  <div class="lifecycle-links">
+    <a class="button button-ghost" href="/projects/{{ project.id }}?note_id={{ note.id }}#note-{{ note.id }}">{{ t('返回備註') }}</a>
+    <a class="button button-ghost" href="/settings/note-history">{{ t('備註歷程設定') }}</a>
+  </div>
+  {% if error %}<p class="alert-error" role="alert">{{ error }}</p>{% endif %}
+  {% if not policy.enabled %}<p class="muted">{{ t('目前未啟用編輯歷程記錄。') }}</p>{% endif %}
+  {% if versions %}
+  <p>{{ t('共 {count} 份歷史版本', count=count) }} · {{ t('時間以主機本地時區顯示（含 UTC 偏移）。') }}</p>
+  <ul class="note-history-versions">
+    {% for version in versions %}
+    <li><a href="{{ history_url }}?page={{ page }}&amp;version_id={{ version.id }}#history-comparison"{% if revision and revision.id == version.id %} aria-current="true"{% endif %}>#{{ version.id }} · {{ timestamp(version.recorded_at|local_timestamp, t('無紀錄')) }} · {{ version.title }}</a></li>
+    {% endfor %}
+  </ul>
+  {% if pages > 1 %}
+  <nav class="note-pagination" aria-label="{{ t('備註歷程') }}">
+    {% if page > 1 %}<a class="button button-ghost" href="{{ history_url }}?page={{ page - 1 }}">{{ t('上一頁') }}</a>{% endif %}
+    <span>{{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a class="button button-ghost" href="{{ history_url }}?page={{ page + 1 }}">{{ t('下一頁') }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p>{{ t('此備註尚無歷史版本。') }}</p>
+  {% endif %}
+</section>
+
+{% if revision %}
+<section class="panel note-history-panel" id="history-comparison">
+  <h2>{{ t('比較備註版本') }}</h2>
+  <p>{{ timestamp(revision.recorded_at|local_timestamp, t('無紀錄')) }}</p>
+  <div class="backup-comparison-wrap">
+    <table class="backup-comparison"><thead><tr><th scope="col">{{ t('比較項目') }}</th><th scope="col">{{ t('目前版本') }}</th><th scope="col">{{ t('歷史版本') }}</th></tr></thead><tbody>
+      <tr><th scope="row">{{ t('標題') }}</th><td>{{ note.title }}</td><td>{{ revision.title }}</td></tr>
+      <tr><th scope="row">{{ t('類型') }}</th><td>{{ note_category_label(note.category) }}</td><td>{{ note_category_label(revision.category) }}</td></tr>
+      <tr><th scope="row">{{ t('優先級') }}</th><td>{{ priority_label(note.priority) }}</td><td>{{ priority_label(revision.priority) }}</td></tr>
+    </tbody></table>
+  </div>
+  {% if not comparison.body_changed %}<p>{{ t('Markdown 原文相同。') }}</p>
+  {% elif comparison.diff is not none %}
+  <p>{{ t('Markdown 差異以 − 標示目前內容、以 + 標示復原後的內容。') }}</p>
+  <pre class="note-history-source"><code>{{ comparison.diff }}</code></pre>
+  {% else %}
+  <p>{{ t('內容較大，請分別展開原文節錄比較。') }}</p>
+  <details><summary>{{ t('目前版本') }}</summary><pre class="note-history-source"><code>{{ comparison.current }}</code></pre></details>
+  <details><summary>{{ t('歷史版本') }}</summary><pre class="note-history-source"><code>{{ comparison.former }}</code></pre></details>
+  {% endif %}
+  <form method="post" action="{{ history_url }}/versions/{{ revision.id }}/restore" class="form-grid">
+    {{ csrf_input() }}
+    <input type="hidden" name="expected" value="{{ restore_marker }}">
+    <label class="checkbox-label"><input type="checkbox" name="confirmed" value="true" required>{{ t('我確認將此版本設為目前內容，並保存復原前的版本。') }}</label>
+    <div><button type="submit" class="button button-primary">{{ t('復原此版本') }}</button></div>
+  </form>
+</section>
+{% endif %}
+
+{% if count %}
+<section class="panel note-history-panel">
+  <h2>{{ t('清理備註歷程') }}</h2>
+  <p>{{ t('清理只影響這筆備註的歷史版本。既有備份可能仍含已清理的內容。') }}</p>
+  {% for mode, amount, label in [('older', count - policy.keep, t('清理舊版本')), ('all', count, t('清除全部歷程'))] %}
+    {% if amount > 0 %}
+    <details><summary>{{ label }}</summary>
+      <form method="post" action="{{ history_url }}/cleanup" class="form-grid">
+        {{ csrf_input() }}
+        <input type="hidden" name="expected" value="{{ cleanup_marker }}">
+        <input type="hidden" name="mode" value="{{ mode }}">
+        <label class="checkbox-label"><input type="checkbox" name="confirmed" value="true" required>{{ t('我確認要刪除這筆備註的 {count} 份歷史版本。', count=amount) }}</label>
+        <div><button type="submit" class="button button-danger">{{ label }}</button></div>
+      </form>
+    </details>
+    {% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

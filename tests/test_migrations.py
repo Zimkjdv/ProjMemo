@@ -67,7 +67,7 @@ def test_fresh_database_runs_versions_in_order_without_empty_backup(tmp_path, mo
         ]
         assert connection.execute("SELECT allow_secret_export FROM app_settings").fetchone() == (0,)
         assert {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")} == {
-            *(name for name, _ in BASELINE_TABLES), "schema_migrations", "sqlite_sequence",
+            *(name for name, _ in BASELINE_TABLES), "schema_migrations", "sqlite_sequence", "note_revisions",
         }
 
 

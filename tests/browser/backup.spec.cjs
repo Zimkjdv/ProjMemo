@@ -16,7 +16,13 @@ for (const lang of ['zh-Hant', 'en']) {
     await page.locator('#backup-file').setInputFiles({ name: 'fixture.sqlite3', mimeType: 'application/vnd.sqlite3', buffer: backup });
     await submit(page.locator('.backup-restore-form'));
     await expect(page.locator('#restore-preview')).toBeVisible();
-    await expect(page.locator('#restore-preview tbody tr')).toHaveCount(14);
+    const preview = page.locator('#restore-preview');
+    await expect(preview.locator('tbody tr')).toHaveCount(16);
+    const historyCount = lang === 'en' ? 'Saved note versions' : '備註歷史版本數';
+    const historyPolicy = lang === 'en' ? 'Record note edit history' : '記錄備註修改歷程';
+    const disabled = lang === 'en' ? 'Off' : '關閉';
+    await expect(preview.getByRole('row').filter({ has: page.getByRole('rowheader', { name: historyCount }) }).locator('td')).toHaveText(['0', '0']);
+    await expect(preview.getByRole('row').filter({ has: page.getByRole('rowheader', { name: historyPolicy }) }).locator('td')).toHaveText([disabled, disabled]);
     await expect(page.locator('#restore-preview .checkbox-row')).toHaveCSS('display', 'flex');
     await expect(page.locator('#restore-preview .checkbox-row input')).toHaveCSS('height', '18px');
     const token = await page.locator('#restore-preview [name="preview_token"]').first().inputValue();

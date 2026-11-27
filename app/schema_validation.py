@@ -3,7 +3,7 @@
 import sqlite3
 import re
 
-from .migrations import LIFECYCLE_INDEXES, MIGRATIONS, QUERY_INDEXES, SCHEMA_VERSION
+from .migrations import LIFECYCLE_INDEXES, MIGRATIONS, NOTE_HISTORY_INDEXES, NOTE_HISTORY_MAX, QUERY_INDEXES, SCHEMA_VERSION
 from .vault import VaultError, validate_vault_metadata
 
 
@@ -41,7 +41,8 @@ VAULT_COLUMNS = {
     "app_settings": {"id", "allow_secret_export"},
 }
 INTEGER_COLUMNS = {"id", "project_id", "completed", "is_secret", "allow_secret_export",
-                   "kdf_memory_cost", "kdf_iterations", "kdf_lanes", "version", "revision"}
+                   "kdf_memory_cost", "kdf_iterations", "kdf_lanes", "version", "revision",
+                   "note_id", "note_history_enabled", "note_history_keep"}
 BLOB_COLUMNS = {"secret_ciphertext", "secret_nonce", "salt", "verifier_nonce", "verifier_ciphertext"}
 
 
@@ -80,6 +81,13 @@ def validate_schema(connection: sqlite3.Connection) -> int:
         raise SchemaValidationError("資料庫版本與遷移紀錄不一致。")
     if version < 4 and lifecycle_columns & {row[1] for row in connection.execute('PRAGMA table_info("projects")')}:
         raise SchemaValidationError("資料庫版本與專案生命週期欄位不一致。")
+    history_columns = {"note_history_enabled", "note_history_keep"}
+    if version >= 5:
+        tables["app_settings"] = tables["app_settings"] | history_columns
+        tables["note_revisions"] = {"id", "note_id", "category", "title", "content_markdown", "priority", "recorded_at"}
+    elif ("note_revisions" in object_types
+          or history_columns & {row[1] for row in connection.execute('PRAGMA table_info("app_settings")')}):
+        raise SchemaValidationError("資料庫版本與備註歷程結構不一致。")
     for table, required_columns in tables.items():
         columns = {row[1]: row for row in connection.execute(f'PRAGMA table_info("{table}")')}
         if not required_columns <= columns.keys():
@@ -101,14 +109,16 @@ def validate_schema(connection: sqlite3.Connection) -> int:
                 f'SELECT 1 FROM "{table}" WHERE {condition} LIMIT 1', (expected_type.lower(),),
             ).fetchone():
                 raise SchemaValidationError("備份檔含有格式錯誤的資料，無法還原。")
-        if "project_id" in required_columns:
+        parent = {"project_id": "projects", "note_id": "notes"}
+        for foreign_key in parent.keys() & required_columns:
+            parent_table = parent[foreign_key]
             foreign_keys = connection.execute(f'PRAGMA foreign_key_list("{table}")').fetchall()
-            if not any(row[2] == "projects" and row[3] == "project_id"
+            if not any(row[2] == parent_table and row[3] == foreign_key
                        and row[4] == "id" and row[6].upper() == "CASCADE" for row in foreign_keys):
                 raise SchemaValidationError("備份檔的資料表結構不相容，無法還原。")
             if connection.execute(
-                f'SELECT 1 FROM "{table}" AS child LEFT JOIN projects AS parent '
-                'ON child.project_id = parent.id WHERE parent.id IS NULL LIMIT 1'
+                f'SELECT 1 FROM "{table}" AS child LEFT JOIN "{parent_table}" AS parent '
+                f'ON child."{foreign_key}" = parent.id WHERE parent.id IS NULL LIMIT 1'
             ).fetchone():
                 raise SchemaValidationError("備份檔含有不一致的關聯資料，無法還原。")
     for table, name in (("checklist_items", "completed"), ("environment_variables", "is_secret")):
@@ -116,6 +126,14 @@ def validate_schema(connection: sqlite3.Connection) -> int:
             raise SchemaValidationError("備份檔含有格式錯誤的資料，無法還原。")
     if vault_tables:
         _validate_vault_data(connection)
+    if version >= 5:
+        if connection.execute(
+            "SELECT 1 FROM app_settings WHERE note_history_enabled NOT IN (0, 1) "
+            "OR note_history_keep NOT BETWEEN 1 AND ?", (NOTE_HISTORY_MAX,),
+        ).fetchone() or connection.execute(
+            "SELECT 1 FROM note_revisions WHERE datetime(recorded_at) IS NULL LIMIT 1"
+        ).fetchone():
+            raise SchemaValidationError("備註歷程的資料格式錯誤。")
     if version >= 4 and connection.execute(
         "SELECT 1 FROM projects WHERE revision < 0 "
         "OR (archived_at != '' AND datetime(archived_at) IS NULL) "
@@ -132,7 +150,8 @@ def validate_schema(connection: sqlite3.Connection) -> int:
     if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
         raise SchemaValidationError("備份檔含有不一致的關聯資料，無法還原。")
     if version >= 3:
-        for statement in QUERY_INDEXES + (LIFECYCLE_INDEXES if version >= 4 else ()):
+        indexes = QUERY_INDEXES + (LIFECYCLE_INDEXES if version >= 4 else ()) + (NOTE_HISTORY_INDEXES if version >= 5 else ())
+        for statement in indexes:
             name = statement.split()[2]
             index = connection.execute("SELECT sql FROM sqlite_master WHERE type='index' AND name=?", (name,)).fetchone()
             if index is None or _index_tokens(index[0]) != _index_tokens(statement):

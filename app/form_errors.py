@@ -168,6 +168,15 @@ async def recover_form_error(request: Request, error, *, fields=None):
     from .services.projects import project_for_item
     path = request.url.path
     try:
+        if path == "/settings/note-history" or path.startswith("/note-history/"):
+            from .routers import note_history
+            kwargs = {"error": error.detail, "status_code": error.status_code}
+            if path == "/settings/note-history":
+                return note_history.settings_page(request, **kwargs)
+            match = re.fullmatch(r"/note-history/(-?[0-9]{1,19})/(?:versions/(-?[0-9]{1,19})/restore|cleanup)", path)
+            if match:
+                version_id = int(match[2]) if match[2] is not None else None
+                return note_history.history_page(request, int(match[1]), version_id=version_id, **kwargs)
         values = await request.form()
         request.state.notes_page = values.get("_notes_page", "1")
         request.state.notes_size = values.get("_notes_size", "20")

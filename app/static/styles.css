@@ -305,6 +305,12 @@ html.project-detail-page { scroll-padding-top: 0; }
 .note-card { min-width: 0; padding: 15px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .note-card[id] { scroll-margin-top: var(--project-anchor-offset, 170px); }
 .note-card:target { outline: 2px solid var(--primary); outline-offset: 2px; }
+.note-history-panel { padding: clamp(16px, 3vw, 28px); margin-bottom: 16px; overflow-wrap: anywhere; }
+.note-history-panel h1, .note-history-panel h2 { margin-top: 0; }
+.note-history-panel .form-grid { margin-top: 16px; }
+.note-history-panel details + details { margin-top: 10px; }
+.note-history-source { max-height: 30rem; overflow: auto; white-space: pre-wrap; padding: 14px; border-radius: 8px; background: #f8fafc; }
+#history-comparison { scroll-margin-top: 80px; }
 .note-heading, .checklist-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .note-heading > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .note-category { display: inline-flex; align-items: center; gap: 5px; color: #475467; }

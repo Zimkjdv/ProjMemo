@@ -5,7 +5,9 @@ import sqlite3
 from typing import Callable
 
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
+NOTE_HISTORY_DEFAULT = 20
+NOTE_HISTORY_MAX = 100
 
 
 @dataclass(frozen=True)
@@ -161,9 +163,35 @@ def project_lifecycle(connection: sqlite3.Connection) -> None:
         connection.execute(statement)
 
 
+NOTE_HISTORY_INDEXES = (
+    "CREATE INDEX idx_note_revisions_order ON note_revisions(note_id, id DESC)",
+)
+
+
+def note_history(connection: sqlite3.Connection) -> None:
+    """v5: opt-in note history. Do not invent revisions for existing notes."""
+    connection.execute("ALTER TABLE app_settings ADD COLUMN note_history_enabled INTEGER NOT NULL DEFAULT 0 "
+                       "CHECK (note_history_enabled IN (0, 1))")
+    connection.execute(f"ALTER TABLE app_settings ADD COLUMN note_history_keep INTEGER NOT NULL DEFAULT {NOTE_HISTORY_DEFAULT} "
+                       f"CHECK (note_history_keep BETWEEN 1 AND {NOTE_HISTORY_MAX})")
+    connection.execute("""CREATE TABLE note_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        note_id INTEGER NOT NULL,
+        category TEXT NOT NULL,
+        title TEXT NOT NULL,
+        content_markdown TEXT NOT NULL,
+        priority TEXT NOT NULL,
+        recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
+    )""")
+    for statement in NOTE_HISTORY_INDEXES:
+        connection.execute(statement)
+
+
 MIGRATIONS = (
     Migration(1, "baseline_schema", baseline_schema),
     Migration(2, "migration_history", migration_history),
     Migration(3, "query_indexes", query_indexes),
     Migration(4, "project_lifecycle", project_lifecycle),
+    Migration(5, "note_history", note_history),
 )

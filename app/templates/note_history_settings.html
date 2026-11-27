@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ t('備註歷程設定') }}｜ProjMemo{% endblock %}
+{% block content %}
+<section class="panel note-history-panel">
+  <h1>{{ t('備註歷程設定') }}</h1>
+  {% if error %}<p class="alert-error" role="alert">{{ error }}</p>{% endif %}
+  <p>{{ t('啟用後，編輯會保存修改前的備註。歷程以明文存入 SQLite 及其備份，請勿在備註放入密碼或金鑰。') }}</p>
+  <p class="muted">{{ t('關閉會停止記錄一般編輯。使用備註歷程頁可復原或清理既有版本。') }}</p>
+  <form method="post" action="/settings/note-history" class="form-grid">
+    {{ csrf_input() }}
+    <label class="checkbox-label"><input type="checkbox" name="note_history_enabled" value="true"{% if policy.enabled %} checked{% endif %}>{{ t('記錄備註修改歷程') }}</label>
+    <label>{{ t('手動清理時保留的最近版本數') }}<input type="number" name="note_history_keep" min="1" max="100" value="{{ policy.keep }}" required></label>
+    <label class="checkbox-label"><input type="checkbox" name="acknowledged" value="true">{{ t('我了解備註歷程及其備份會保留明文。') }}</label>
+    <div><button type="submit" class="button button-primary">{{ t('儲存歷程設定') }}</button></div>
+  </form>
+</section>
+{% endblock %}

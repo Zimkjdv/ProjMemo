@@ -3,6 +3,7 @@
 from ..db import db_session
 from ..errors import ApplicationError
 from ..validation import normalize_fields
+from . import note_history
 from .projects import get_project, touch_project
 
 
@@ -81,23 +82,12 @@ def update_note(
     content_markdown: str,
     priority: str = 'normal',
 ) -> int:
-    category, title, content_markdown, priority = normalize_fields("note", locals())
+    values = normalize_fields("note", locals())
     with db_session(write=True) as connection:
-        item = connection.execute(
-            "SELECT project_id FROM notes WHERE id = ?", (note_id,)
-        ).fetchone()
-        if item is None:
-            raise ApplicationError(status_code=404, detail="找不到此備註")
+        item = note_history.get_note(connection, note_id)
         project_id = item["project_id"]
-        connection.execute(
-            """
-            UPDATE notes
-            SET category = ?, title = ?, content_markdown = ?, priority = ?,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE id = ?
-            """,
-            (category, title.strip(), content_markdown.strip(), priority, note_id),
-        )
+        note_history.record_before_edit(connection, item, values)
+        note_history.write_note(connection, note_id, values)
         touch_project(connection, project_id)
     return int(project_id)
 
