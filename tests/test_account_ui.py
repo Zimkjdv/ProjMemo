@@ -1,4 +1,3 @@
-from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -6,16 +5,7 @@ import re
 import pytest
 
 from tests.client import TestClient
-
-
-class AccountElements(HTMLParser):
-    def __init__(self, html):
-        super().__init__()
-        self.elements = []
-        self.feed(html)
-
-    def handle_starttag(self, tag, attrs):
-        self.elements.append((tag, dict(attrs)))
+from tests.html_elements import HtmlElements
 
 
 @pytest.mark.parametrize("language", ["zh-Hant", "en"])
@@ -46,7 +36,7 @@ def test_account_copy_targets_and_vault_states_preserve_protection(tmp_path: Pat
         assert page.status_code == 200
         assert password not in page.text and "fixture-secret-never-in-html" not in page.text
         assert "15 分鐘後自動鎖定" not in page.text
-        elements = AccountElements(page.text).elements
+        elements = HtmlElements(page.text).elements
         ids = [attrs["id"] for _, attrs in elements if "id" in attrs]
         assert len(ids) == len(set(ids))
         targets = [attrs["data-copy-target"] for _, attrs in elements if "data-copy-target" in attrs]

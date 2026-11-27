@@ -1,17 +1,7 @@
-from html.parser import HTMLParser
 from pathlib import Path
 
 from tests.client import TestClient
-
-
-class PageElements(HTMLParser):
-    def __init__(self, html: str):
-        super().__init__()
-        self.elements = []
-        self.feed(html)
-
-    def handle_starttag(self, tag, attrs):
-        self.elements.append((tag, dict(attrs)))
+from tests.html_elements import HtmlElements
 
 
 def test_detail_views_share_forms_and_have_compact_empty_sections(tmp_path: Path, monkeypatch):
@@ -22,7 +12,7 @@ def test_detail_views_share_forms_and_have_compact_empty_sections(tmp_path: Path
         project_url = client.post("/projects/new", data={"name": "View fixture"}).headers["location"]
         page = client.get(project_url)
         assert page.status_code == 200
-        elements = PageElements(page.text).elements
+        elements = HtmlElements(page.text).elements
         assert sum("detail-empty" in attrs.get("class", "") for _, attrs in elements) == 5
         assert sum("detail-panel-empty" in attrs.get("class", "") for _, attrs in elements) == 5
         assert not any("breadcrumb" in attrs.get("class", "") for _, attrs in elements)
@@ -65,7 +55,7 @@ def test_populated_details_have_column_labels_and_expandable_safe_content(tmp_pa
         ]:
             assert client.post(f"{project_url}/{suffix}", data=data).status_code == 303
         page = client.get(project_url)
-        elements = PageElements(page.text).elements
+        elements = HtmlElements(page.text).elements
         assert sum("detail-columns " in attrs.get("class", "") for _, attrs in elements) == 5
         assert not any("detail-panel-empty" in attrs.get("class", "") for _, attrs in elements)
         expanders = [attrs for tag, attrs in elements if tag == "details" and "data-expand-in-cards" in attrs]

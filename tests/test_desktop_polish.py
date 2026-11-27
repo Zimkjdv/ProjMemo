@@ -1,19 +1,9 @@
-from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
 
 from tests.client import TestClient
-
-
-class Controls(HTMLParser):
-    def __init__(self, html):
-        super().__init__()
-        self.elements = []
-        self.feed(html)
-
-    def handle_starttag(self, tag, attrs):
-        self.elements.append((tag, dict(attrs)))
+from tests.html_elements import HtmlElements
 
 
 @pytest.mark.parametrize('language', ['zh-Hant', 'en'])
@@ -33,7 +23,7 @@ def test_detail_polish_retains_heading_and_navigation_counts_and_named_icon_cont
         ]:
             assert client.post(f'{project}/{suffix}', data=data).status_code == 303
         page = client.get(project)
-        elements = Controls(page.text).elements
+        elements = HtmlElements(page.text).elements
         assert sum(attrs.get('class') == 'section-count' for _, attrs in elements) == 5
         assert sum(attrs.get('class') == 'jump-count' for _, attrs in elements) == 5
         assert 'content-navigation-ready' not in page.text  # Both count locations are retained.
@@ -56,7 +46,7 @@ def test_selected_language_contract_and_shared_styles_cover_all_desktop_pages(tm
         for url in ['/', '/projects/new', project + '/edit', '/settings/vault', '/settings/backup', project]:
             page = client.get(url)
             assert page.status_code == 200
-            elements = Controls(page.text).elements
+            elements = HtmlElements(page.text).elements
             language_buttons = [attrs for tag, attrs in elements if tag == 'button' and attrs.get('name') == 'language']
             assert len(language_buttons) == 2
             active = [attrs for attrs in language_buttons if attrs.get('aria-pressed') == 'true']

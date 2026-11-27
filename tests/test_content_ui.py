@@ -1,4 +1,3 @@
-from html.parser import HTMLParser
 from html import unescape
 import json
 from pathlib import Path
@@ -7,16 +6,7 @@ import re
 import pytest
 
 from tests.client import TestClient
-
-
-class Elements(HTMLParser):
-    def __init__(self, html):
-        super().__init__()
-        self.elements = []
-        self.feed(html)
-
-    def handle_starttag(self, tag, attrs):
-        self.elements.append((tag, dict(attrs)))
+from tests.html_elements import HtmlElements
 
 
 @pytest.mark.parametrize("language", ["zh-Hant", "en"])
@@ -38,7 +28,7 @@ def test_content_forms_have_safe_cancel_controls_and_bilingual_messages(tmp_path
             ]:
                 assert client.post(f"{project}/{suffix}", data=data).status_code == 303
         page = client.get(project)
-        elements = Elements(page.text).elements
+        elements = HtmlElements(page.text).elements
         forms = [attrs for tag, attrs in elements if tag == "form" and "data-content-form" in attrs]
         cancels = [attrs for tag, attrs in elements if tag == "button" and "data-cancel-content" in attrs]
         assert len(forms) == len(cancels) == (10 if populated else 5)
@@ -66,7 +56,7 @@ def test_note_summaries_are_plain_safe_text_and_full_markdown_is_not_truncated(t
         client.post("/settings/language", data={"language": language})
         client.post(f"{project}/notes", data={"title": "Always visible <title>", "content_markdown": markdown, "category": "known_issue", "priority": "high"})
         page = client.get(project)
-        elements = Elements(page.text).elements
+        elements = HtmlElements(page.text).elements
         notes = [attrs for tag, attrs in elements if tag == "details" and "data-note-content" in attrs]
         assert len(notes) == 1 and "open" in notes[0]  # Full content remains readable without JS.
         summary = re.search(r'<span class="note-preview" data-note-summary>(.*?)</span>', page.text, re.S)[1]
