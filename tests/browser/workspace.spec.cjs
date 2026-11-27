@@ -1,6 +1,39 @@
 const { test, expect, language, submit } = require('./fixtures.cjs');
 
 for (const lang of ['zh-Hant', 'en']) {
+  for (const javascriptEnabled of [true, false]) {
+    test(`${lang}: two project edit tabs review conflicting changes (${javascriptEnabled ? 'enhanced' : 'native'})`, async ({ browser, appURL }) => {
+      const context = await browser.newContext({ javaScriptEnabled: javascriptEnabled });
+      try {
+        const first = await context.newPage(), second = await context.newPage();
+        await language(first, appURL, lang);
+        await Promise.all([first.goto(appURL + '/projects/1/edit'), second.goto(appURL + '/projects/1/edit')]);
+        const firstForm = first.locator('#project-editor'), secondForm = second.locator('#project-editor');
+        const originalName = await secondForm.locator('[name="name"]').inputValue();
+        await firstForm.locator('[name="name"]').fill('First tab name');
+        await submit(firstForm);
+        await expect(first.locator('h1')).toHaveText('First tab name');
+
+        await secondForm.locator('[name="description"]').fill('Second tab draft');
+        const conflict = second.waitForResponse(r => r.url().endsWith('/projects/1/edit') && r.request().method() === 'POST');
+        await submit(secondForm);
+        expect((await conflict).status()).toBe(409);
+        await expect(second.locator('#saved-project-title')).toHaveText(lang === 'en' ? 'Currently saved project details' : '目前保存的專案資料');
+        await expect(second.locator('.project-edit-comparison')).toContainText('First tab name');
+        await expect(secondForm.locator('[name="name"]')).toHaveValue(originalName);
+        await expect(secondForm.locator('[name="description"]')).toHaveValue('Second tab draft');
+        await first.reload();
+        await expect(first.locator('h1')).toHaveText('First tab name');
+        await expect(first.getByText('Second tab draft')).toHaveCount(0);
+
+        await secondForm.locator('[name="name"]').fill('First tab name');
+        await submit(secondForm);
+        await expect(second.locator('h1')).toHaveText('First tab name');
+        await expect(second.getByText('Second tab draft')).toBeVisible();
+      } finally { await context.close(); }
+    });
+  }
+
   test(`${lang}: native fallback without JavaScript`, async ({ browser, appURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     try {

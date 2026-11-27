@@ -16,6 +16,20 @@
 
 <div class="project-editor-layout">
   <form class="panel project-editor-form" id="project-editor" method="post" action="{% if project %}/projects/{{ project.id }}/edit{% else %}/projects/new{% endif %}">{{ csrf_input() }}
+    {% if project %}<input type="hidden" name="_project_revision" value="{{ project.revision }}">{% endif %}
+    {% if compare_project %}
+    <section class="editor-section project-edit-comparison" aria-labelledby="saved-project-title">
+      <h2 id="saved-project-title">{{ t('目前保存的專案資料') }}</h2>
+      <p class="muted">{{ t('下方表單保留你的草稿。請先比對，儲存時會套用表單中的全部基本資料。') }}</p>
+      <dl>
+        <dt>{{ t('專案名稱') }}</dt><dd>{{ project.name }}</dd>
+        <dt>{{ t('專案描述') }}</dt><dd>{{ project.description or '—' }}</dd>
+        <dt>{{ t('專案狀態') }}</dt><dd>{{ status_label(project.status) }}</dd>
+        <dt>{{ t('負責人') }}</dt><dd>{{ project.owner or '—' }}</dd>
+        <dt>{{ t('標籤') }}</dt><dd>{{ project.tags or '—' }}</dd>
+      </dl>
+    </section>
+    {% endif %}
     <section class="editor-section" aria-labelledby="basic-info-heading">
       <div class="editor-section-heading">
         <span class="form-section-icon" aria-hidden="true">01</span>
@@ -69,7 +83,7 @@
       <span class="editor-field-help">{{ t('必填欄位') }} <span class="required">*</span></span>
       <div class="button-row">
         <a class="button button-ghost" href="{% if project %}/projects/{{ project.id }}{% else %}/{% endif %}">{{ t('取消') }}</a>
-        <button class="button button-primary" type="submit">{% if project %}{{ t('儲存專案') }}{% else %}<span aria-hidden="true">＋</span> {{ t('建立專案') }}{% endif %}</button>
+        <button class="button button-primary" type="submit">{% if project %}{{ t('儲存草稿') if compare_project else t('儲存專案') }}{% else %}<span aria-hidden="true">＋</span> {{ t('建立專案') }}{% endif %}</button>
       </div>
     </div>
   </form>

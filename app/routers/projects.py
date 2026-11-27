@@ -1,6 +1,6 @@
 """Project HTTP views and forms; project services own queries and mutations."""
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..presentation import page_context, redirect_to_project, templates
@@ -9,6 +9,7 @@ from ..services import lifecycle, projects, vault
 from ..services.workspace import load_workspace
 
 from ..submissions import MutationRoute
+from ..web_security import NO_STORE_HEADERS
 
 router = APIRouter(route_class=MutationRoute)
 
@@ -82,12 +83,27 @@ def show_project(request: Request, project_id: int) -> HTMLResponse:
 
 @router.get("/projects/{project_id}/edit", response_class=HTMLResponse)
 def edit_project(request: Request, project_id: int) -> HTMLResponse:
+    return project_edit_page(request, project_id)
+
+
+def project_edit_page(request: Request, project_id: int, *, submitted_revision: str | None = None) -> HTMLResponse:
     project = projects.load_project(project_id)
+    compare = submitted_revision is not None and submitted_revision != str(project["revision"])
     return templates.TemplateResponse(
         request,
         "project_form.html",
-        page_context(request, project=project, form_title="編輯專案"),
+        page_context(request, project=project, form_title="編輯專案", compare_project=compare),
+        headers=NO_STORE_HEADERS,
     )
+
+
+async def submitted_project_revision(request: Request) -> str | None:
+    form = await request.form()
+    # Browser forms must send the hidden revision. Legacy script callers may omit it.
+    if "_project_revision" not in form and "text/html" not in request.headers.get("accept", ""):
+        return None
+    value = form.get("_project_revision")
+    return value if isinstance(value, str) else ""
 
 
 @router.post("/projects/{project_id}/edit")
@@ -98,6 +114,7 @@ def update_project(
     status: str = Form("maintenance"),
     owner: str = Form(""),
     tags: str = Form(""),
+    expected_revision: str | None = Depends(submitted_project_revision),
 ) -> RedirectResponse:
     project_id = projects.update_project(
         project_id=project_id,
@@ -106,6 +123,7 @@ def update_project(
         status=status,
         owner=owner,
         tags=tags,
+        expected_revision=expected_revision,
     )
     return redirect_to_project(project_id)
 

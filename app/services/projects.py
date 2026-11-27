@@ -218,10 +218,13 @@ def update_project(
     status: str = 'maintenance',
     owner: str = '',
     tags: str = '',
+    expected_revision: str | None = None,
 ) -> int:
     name, description, status, owner, tags = normalize_fields("project", locals())
     with db_session(write=True) as connection:
-        get_project(connection, project_id)
+        project = get_project(connection, project_id)
+        if expected_revision is not None and expected_revision != str(project["revision"]):
+            raise ApplicationError(409, "專案在此表單開啟後已有變更。請核對目前保存的資料與草稿，再決定是否儲存。")
         connection.execute(
             """
             UPDATE projects

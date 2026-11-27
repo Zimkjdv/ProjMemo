@@ -516,6 +516,9 @@ html.project-detail-page { scroll-padding-top: 0; }
 .project-editor-heading h1 { margin-bottom: 7px; font-size: 1.85rem; line-height: 1.3; letter-spacing: -.025em; }
 .project-editor-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); align-items: start; gap: 24px; }
 .project-editor-form { margin-bottom: 0; padding: 24px; }
+.project-edit-comparison dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; }
+.project-edit-comparison dt { font-weight: 600; }
+.project-edit-comparison dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor-section + .editor-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
 .editor-section-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .editor-section-heading h2 { font-size: 1rem; }

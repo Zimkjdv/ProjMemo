@@ -181,7 +181,9 @@ async def recover_form_error(request: Request, error, *, fields=None):
             values["confirmation_name"] = ""
             values["confirmed"] = ""
         elif match := re.fullmatch(r"/projects/(\d+)/edit", path):
-            response = projects.edit_project(request, int(match[1]))
+            response = projects.project_edit_page(
+                request, int(match[1]), submitted_revision=str(values.get("_project_revision", "")),
+            )
         elif match := re.fullmatch(r"/projects/(\d+)/(urls|notes|checklist|environment-variables|accounts|export)", path):
             response = projects.show_project(request, int(match[1]))
         elif match := re.fullmatch(r"/(urls|notes|checklist|environment-variables|accounts)/(\d+)/(edit|delete|toggle)", path):
