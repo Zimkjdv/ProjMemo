@@ -11,6 +11,16 @@
       .map((link) => sections.find(({ element }) => `#${element.id}` === link.getAttribute("href")))
       .filter(Boolean);
     const buttons = [...viewSwitch.querySelectorAll("[data-detail-view]")];
+    const notes = document.getElementById("project-notes");
+    const syncChecklistLinks = () => {
+      document.querySelectorAll(".checklist-filters a").forEach((link) => {
+        const destination = new URL(link.href, window.location.href);
+        destination.searchParams.set("notes_page", notes.dataset.notesPage);
+        destination.searchParams.set("notes_size", notes.dataset.notesSize);
+        destination.searchParams.set("detail_view", content.dataset.view);
+        link.href = destination.pathname + destination.search + destination.hash;
+      });
+    };
     const expansionChoices = new WeakMap();
     const expanders = [...content.querySelectorAll("[data-expand-in-cards]")];
     expanders.forEach((details) => {
@@ -37,11 +47,7 @@
         button.classList.toggle("active", active);
         button.setAttribute("aria-pressed", String(active));
       });
-      document.querySelectorAll(".checklist-filters a").forEach((link) => {
-        const destination = new URL(link.href, window.location.href);
-        destination.searchParams.set("detail_view", view);
-        link.href = destination.pathname + destination.search + destination.hash;
-      });
+      syncChecklistLinks();
     };
     let savedView = "cards";
     try {
@@ -50,6 +56,7 @@
     const returnedView = content.dataset.returnView || new URLSearchParams(window.location.search).get("detail_view");
     if (["cards", "list"].includes(returnedView)) savedView = returnedView;
     applyView(savedView);
+    document.addEventListener("projmemo:notes-loaded", syncChecklistLinks);
     viewSwitch.hidden = false;
     buttons.forEach((button) => {
       button.addEventListener("click", () => {

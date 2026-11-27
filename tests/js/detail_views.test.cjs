@@ -33,9 +33,15 @@ function detailHarness(savedView, blockedStorage = false, search = "") {
   }));
   const viewSwitch = { hidden: true, querySelectorAll: () => buttons };
   const events = [];
-  const checklistLinks = [{ href: "http://127.0.0.1/projects/1?checklist=pending#handover" }];
+  const listeners = {};
+  const notes = sections.find(({ id }) => id === "project-notes");
+  notes.dataset = { notesPage: "1", notesSize: "20" };
+  const checklistLinks = ["", "&checklist=pending"].map(filter => ({
+    href: `http://127.0.0.1/projects/1?notes_page=1&notes_size=20${filter}#handover`,
+  }));
   const document = {
-    getElementById: () => content,
+    getElementById: (id) => id === "project-notes" ? notes : content,
+    addEventListener: (event, listener) => { listeners[event] = listener; },
     querySelector: (selector) => selector === ".detail-view-switch" ? viewSwitch : null,
     querySelectorAll: (selector) => selector === ".checklist-filters a" ? checklistLinks : ["important-links", "project-notes", "handover", "environment", "access-accounts"]
       .map((id) => ({ getAttribute: () => `#${id}` })),
@@ -47,7 +53,7 @@ function detailHarness(savedView, blockedStorage = false, search = "") {
     setItem(_, value) { if (blockedStorage) throw Error("blocked"); preference = value; },
   };
   vm.runInNewContext(source("project-detail.js"), { document, localStorage, Event, URL, URLSearchParams, window: { location: { search, href: "http://127.0.0.1/projects/1" } } });
-  return { content, sections, main, side, buttons, events, viewSwitch, checklistLinks, preference: () => preference };
+  return { content, sections, main, side, buttons, events, viewSwitch, checklistLinks, notes, listeners, preference: () => preference };
 }
 
 test("explicit return view wins over optional storage", () => {
@@ -55,10 +61,13 @@ test("explicit return view wins over optional storage", () => {
   assert.equal(detailHarness("list", false, "?detail_view=invalid").content.dataset.view, "list");
 });
 
-test("handover filter links retain the selected view even without browser storage", () => {
+test("both handover filter links follow the rendered note page, size and view", () => {
   const page = detailHarness("cards", true);
   page.buttons[1].handlers.click();
-  assert.equal(page.checklistLinks[0].href, "/projects/1?checklist=pending&detail_view=list#handover");
+  Object.assign(page.notes.dataset, { notesPage: "2", notesSize: "10" });
+  page.listeners["projmemo:notes-loaded"]();
+  assert.equal(page.checklistLinks[0].href, "/projects/1?notes_page=2&notes_size=10&detail_view=list#handover");
+  assert.equal(page.checklistLinks[1].href, "/projects/1?notes_page=2&notes_size=10&checklist=pending&detail_view=list#handover");
 });
 
 test("details use shortcut order, retain the same drafts, and return to the original columns", () => {

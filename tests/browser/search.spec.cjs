@@ -1,6 +1,48 @@
 const { test, expect, language, submit } = require('./fixtures.cjs');
 
 for (const lang of ['zh-Hant', 'en']) {
+  test(`${lang}: handover filter keeps the latest locally loaded notes and view`, async ({ page, appURL }) => {
+    await language(page, appURL, lang);
+    await page.goto(appURL + '/projects/1');
+    const notes = page.locator('#project-notes');
+    const handover = page.locator('.checklist-filters');
+    for (const [size, view] of [['10', 'list'], ['20', 'cards'], ['50', 'list']]) {
+      await page.locator(`[data-detail-view="${view}"]`).click();
+      const pager = notes.locator('[data-note-page-size]').first();
+      await pager.locator('[name="notes_size"]').selectOption(size);
+      await submit(pager);
+      await expect(notes).toHaveAttribute('data-notes-size', size);
+      await notes.locator('[data-note-page]').first().click();
+      await expect(notes).toHaveAttribute('data-notes-page', '2');
+
+      if (size === '10') {
+        await page.locator('#important-links .add-form > summary').click();
+        const draft = page.locator('#important-links .add-form input[name="title"]');
+        await draft.fill('Keep this unsaved URL');
+        await handover.locator('a').last().click();
+        await page.locator('#draft-leave-dialog [data-stay-page]').click();
+        await expect(draft).toHaveValue('Keep this unsaved URL');
+        await expect(notes).toHaveAttribute('data-notes-page', '2');
+        await handover.locator('a').last().click();
+        await page.locator('#draft-leave-dialog [data-leave-page]').click();
+      } else {
+        await handover.locator('a').last().click();
+      }
+
+      for (const filter of ['pending', null]) {
+        if (filter === null) await handover.locator('a').first().click();
+        await expect(page).toHaveURL(url => url.hash === '#handover' &&
+          url.searchParams.get('checklist') === filter &&
+          url.searchParams.get('notes_page') === '2' &&
+          url.searchParams.get('notes_size') === size &&
+          url.searchParams.get('detail_view') === view);
+        await expect(notes).toHaveAttribute('data-notes-page', '2');
+        await expect(notes).toHaveAttribute('data-notes-size', size);
+        await expect(page.locator('#project-content')).toHaveAttribute('data-view', view);
+      }
+    }
+  });
+
   test(`${lang}: combined content filters, views, preferences and progress`, async ({ page, appURL }) => {
     await language(page, appURL, lang);
     await page.goto(appURL + '/projects/1/edit');
@@ -82,11 +124,15 @@ for (const lang of ['zh-Hant', 'en']) {
       await submit(pager);
       await expect(page).toHaveURL(/checklist=pending/);
       await expect(page.locator('.note-card')).toHaveCount(10);
+      await page.locator('#project-notes [data-note-page]').first().click();
+      await expect(page.locator('#project-notes')).toHaveAttribute('data-notes-page', '2');
       await page.locator('#handover .check-button').click();
       await expect(page.locator('#handover .checklist-item')).toHaveCount(0);
       await expect(page.locator('#handover .section-count')).toHaveText('1');
       await page.locator('.checklist-filters a').first().click();
       await expect(page.locator('#handover .checklist-item')).toHaveCount(1);
+      await expect(page.locator('#project-notes')).toHaveAttribute('data-notes-page', '2');
+      await expect(page.locator('#project-notes')).toHaveAttribute('data-notes-size', '10');
     } finally { await context.close(); }
   });
 }
