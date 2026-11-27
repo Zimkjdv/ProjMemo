@@ -32,9 +32,7 @@ def read_download_activity(database: Path) -> dict:
         timestamp = datetime.fromisoformat(record["generated_at"])
         if timestamp.tzinfo is None:
             raise ValueError
-        local = timestamp.astimezone()
-        return {"state": "recorded", "iso": timestamp.isoformat(), "date": local.strftime("%Y-%m-%d"),
-                "time": local.strftime("%H:%M:%S %z")}
+        return {"state": "recorded", "iso": timestamp.isoformat()}
     except (OSError, OverflowError, ValueError, TypeError, ApplicationError):
         return {"state": "unavailable"}
 

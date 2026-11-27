@@ -6,7 +6,7 @@
   <div class="backup-comparison-wrap">
   <table class="backup-comparison"><thead><tr><th scope="col">{{ t('比較項目') }}</th><th scope="col">{{ t('目前資料') }}</th><th scope="col">{{ t('所選備份') }}</th></tr></thead><tbody>
     <tr><th scope="row">{{ t('資料版本') }}</th><td>v{{ restore_preview.current.version }}</td><td>v{{ restore_preview.incoming.version }}{% if restore_preview.incoming.version < target_schema_version %} · {{ t('還原時升級至 v{version}', version=target_schema_version) }}{% endif %}</td></tr>
-    <tr><th scope="row">{{ t('最近專案更新') }}</th><td>{{ restore_preview.current.latest_project_update or t('無紀錄') }}</td><td>{{ restore_preview.incoming.latest_project_update or t('無紀錄') }}</td></tr>
+    <tr><th scope="row">{{ t('最近專案更新') }}</th><td>{{ timestamp(restore_preview.current.latest_project_update|local_timestamp, t('無紀錄')) }}</td><td>{{ timestamp(restore_preview.incoming.latest_project_update|local_timestamp, t('無紀錄')) }}</td></tr>
     {% for key, label in [('projects','專案總數'), ('project_urls','重要 URL'), ('notes','備註'), ('checklist_items','交接項目'), ('environment_variables','環境設定'), ('access_accounts','帳號與權限')] %}
     <tr><th scope="row">{{ t(label) }}</th><td>{{ restore_preview.current.counts[key] }}</td><td>{{ restore_preview.incoming.counts[key] }}</td></tr>
     {% endfor %}

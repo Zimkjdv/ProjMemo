@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t('管理專案') }} · {{ project.name }}｜ProjMemo{% endblock %}
 {% block content %}
+{% from "_timestamps.html" import timestamp %}
 <div class="lifecycle-page">
   <section class="panel lifecycle-overview">
     <div class="lifecycle-title-row">
@@ -17,8 +18,9 @@
       <a class="button button-ghost" href="/?collection={{ lifecycle_state }}">{{ t('返回專案列表') }}</a>
       {% if lifecycle_state != 'trash' %}<a class="button button-secondary" href="/projects/{{ project.id }}">{{ t('開啟專案內容') }}</a>{% endif %}
     </div>
-    {% if project.archived_at %}<p class="muted">{{ t('封存於') }} {{ project.archived_at }}</p>{% endif %}
-    {% if project.deleted_at %}<p class="muted">{{ t('移入垃圾桶於') }} {{ project.deleted_at }}</p>{% endif %}
+    {% if project.archived_at %}<p class="muted">{{ t('封存於') }} {{ timestamp(project.archived_at|local_timestamp, t('無紀錄')) }}</p>{% endif %}
+    {% if project.deleted_at %}<p class="muted">{{ t('移入垃圾桶於') }} {{ timestamp(project.deleted_at|local_timestamp, t('無紀錄')) }}</p>{% endif %}
+    {% if project.archived_at or project.deleted_at %}<p class="field-help">{{ t('時間以主機本地時區顯示（含 UTC 偏移）。') }}</p>{% endif %}
   </section>
 
   {% macro confirmation(action, title, description, danger=false) %}

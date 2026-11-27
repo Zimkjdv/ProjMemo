@@ -22,7 +22,7 @@
     {% if cleanup_preview.candidates %}
     <p>{{ t('本次將永久移除 {count} 份復原點，約 {size} MB。', count=cleanup_preview.candidates|length, size='%.2f'|format(cleanup_preview.size_mb)) }}</p>
     <p class="backup-notice backup-warning">{{ t('清理不能由程式復原。請先把需要保留的檔案下載到其他安全位置；不會刪除清單以外的檔案。') }}</p>
-    <ul class="backup-candidate-list">{% for item in cleanup_preview.candidates %}<li><code>{{ item.filename }}</code><span>{{ item.created_at }} · {{ '%.2f'|format(item.size / 1048576) }} MB</span><a class="button button-ghost" href="/settings/backup/files/{{ item.filename }}" download>{{ t('下載') }}</a></li>{% endfor %}</ul>
+    <ul class="backup-candidate-list">{% for item in cleanup_preview.candidates %}<li><code>{{ item.filename }}</code><span>{{ timestamp(item.mtime_ns|local_file_timestamp, t('無紀錄')) }} · {{ '%.2f'|format(item.size / 1048576) }} MB</span><a class="button button-ghost" href="/settings/backup/files/{{ item.filename }}" download>{{ t('下載') }}</a></li>{% endfor %}</ul>
     <form class="backup-confirm-form" method="post" action="/settings/backup/cleanup/confirm">{{ csrf_input() }}
       <input type="hidden" name="preview_token" value="{{ cleanup_preview.token }}">
       <label class="checkbox-row"><input type="checkbox" name="acknowledged" value="yes" required>{{ t('我已核對檔名並保留需要的備份，了解清理後無法復原。') }}</label>

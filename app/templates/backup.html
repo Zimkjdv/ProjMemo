@@ -2,6 +2,7 @@
 {% block title %}{{ t("資料備份與還原｜ProjMemo") }}{% endblock %}
 {% from "_settings_icons.html" import settings_icon as backup_icon %}
 {% from "_backup_steps.html" import restore_steps %}
+{% from "_timestamps.html" import timestamp %}
 {% block content %}
 <div class="backup-page">
 <section class="page-hero backup-hero" aria-labelledby="backup-title">
@@ -11,11 +12,12 @@
     <p class="eyebrow">{{ t("資料安全") }}</p>
     <h1 id="backup-title">{{ t("資料備份與還原") }}</h1>
     <p class="hero-copy">{{ t("下載完整 SQLite 備份，或從先前的 ProjMemo 備份還原資料。") }}</p>
+    <p class="field-help">{{ t('時間以主機本地時區顯示（含 UTC 偏移）。') }}</p>
     </div>
   </div>
   <dl class="backup-summary" aria-label="{{ t('備份摘要') }}">
     <div><dt>{{ t('專案數') }}</dt><dd data-backup-project-count>{{ project_count if project_count is not none else '—' }}</dd><small>{{ t('含封存與垃圾桶') }}</small></div>
-    <div><dt>{{ t('上次下載備份') }}</dt><dd class="backup-summary-time" data-backup-download-time>{% if download_activity.state == 'recorded' %}<time datetime="{{ download_activity.iso }}">{{ download_activity.date }}<small>{{ download_activity.time }}</small></time>{% elif download_activity.state == 'unavailable' %}{{ t('紀錄無法讀取') }}{% else %}{{ t('尚無紀錄') }}{% endif %}</dd><small><a href="/settings/backup">{{ t('重新整理紀錄') }}</a></small></div>
+    <div><dt>{{ t('上次下載備份') }}</dt><dd class="backup-summary-time" data-backup-download-time>{% if download_activity.state == 'recorded' %}{{ timestamp(download_activity.iso|local_timestamp, t('紀錄無法讀取'), stacked=true) }}{% elif download_activity.state == 'unavailable' %}{{ t('紀錄無法讀取') }}{% else %}{{ t('尚無紀錄') }}{% endif %}</dd><small><a href="/settings/backup">{{ t('重新整理紀錄') }}</a></small></div>
     <div><dt>{{ t('自動復原點') }}</dt><dd data-backup-recovery-count>{{ recovery_count if recovery_count is not none else '—' }}</dd><small>{{ t('顯示最近 10 份') }}</small></div>
   </dl>
 </section>
@@ -80,7 +82,7 @@
   <div class="backup-history-list backup-table-wrap"><table class="backup-recovery-table"><thead><tr><th scope="col">{{ t('建立時間與用途') }}</th><th scope="col">{{ t('檔名') }}</th><th scope="col">{{ t('大小') }}</th><th scope="col">{{ t('操作') }}</th></tr></thead><tbody>
     {% for backup in recovery_backups %}
     <tr class="backup-history-row">
-      <td><strong>{{ backup.created_at }}</strong><small>{{ t('主密碼更換前自動備份') if backup.before_vault_change else t('永久刪除前自動備份') if backup.before_delete else t('還原前自動備份') }}</small></td>
+      <td><strong>{{ timestamp(backup.mtime_ns|local_file_timestamp, t('無紀錄')) }}</strong><small>{{ t('主密碼更換前自動備份') if backup.before_vault_change else t('永久刪除前自動備份') if backup.before_delete else t('還原前自動備份') }}</small></td>
       <td><code>{{ backup.filename }}</code></td><td>{{ "%.2f"|format(backup.size_mb) }} MB</td>
       <td><div class="backup-recovery-actions"><a class="button button-ghost" href="/settings/backup/files/{{ backup.filename }}">{{ backup_icon('export') }}{{ t("下載") }}</a><form method="post" action="/settings/backup/files/{{ backup.filename }}/preview">{{ csrf_input() }}<button class="button button-secondary" type="submit">{{ backup_icon('restore') }}{{ t('預覽還原') }}</button></form></div></td>
     </tr>

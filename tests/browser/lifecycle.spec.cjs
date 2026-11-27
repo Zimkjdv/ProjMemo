@@ -19,6 +19,16 @@ for (const lang of ['zh-Hant', 'en']) {
     await change('archive');
     await page.locator('.lifecycle-links a').first().click();
     await expect(page.locator('.collection-tabs [aria-current="page"]')).toHaveAttribute('href', /collection=archived/);
+    const cardURL = page.url();
+    const listURL = new URL(cardURL);
+    listURL.searchParams.set('view', 'list');
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto(listURL.href);
+    await expect(page.locator('.project-list-updated time')).toHaveText(/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4}/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+    await page.setViewportSize(desktop);
+    await page.goto(cardURL);
     await page.locator('.project-card').click();
     await expect(page.locator('.project-title-row .lifecycle-badge')).toBeVisible();
     await page.locator('.project-actions a[href$="/manage"]').click();

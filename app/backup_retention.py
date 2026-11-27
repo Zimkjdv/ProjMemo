@@ -1,6 +1,5 @@
 """Explicit, previewed recovery-file cleanup; never scheduled or run at startup."""
 
-from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -78,8 +77,7 @@ def recovery_files(database):
         if not stat.S_ISREG(info.st_mode) or path.is_junction() or info.st_nlink != 1:
             continue
         records.append({"filename": path.name, "size": info.st_size, "mtime_ns": info.st_mtime_ns,
-                        "identity": (info.st_dev, info.st_ino),
-                        "created_at": datetime.fromtimestamp(info.st_mtime).strftime("%Y-%m-%d %H:%M:%S")})
+                        "identity": (info.st_dev, info.st_ino)})
         if len(records) > 2000:
             raise ApplicationError(400, "復原點超過 2000 份，請先備份並以離線方式整理。")
     return sorted(records, key=lambda item: (item["mtime_ns"], item["filename"]), reverse=True)

@@ -73,7 +73,7 @@ def inspect_backup(path):
                         if "app_settings" in tables else False)
         latest = connection.execute("SELECT MAX(updated_at) FROM projects").fetchone()[0]
         try:
-            latest = datetime.fromisoformat(latest).strftime("%Y-%m-%d %H:%M:%S") if latest else None
+            latest = datetime.fromisoformat(latest).isoformat(sep=" ") if latest else None
         except (ValueError, TypeError):
             latest = None
         return {"version": version, "counts": counts, "active": active, "archived": archived, "trash": trash,

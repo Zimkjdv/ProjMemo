@@ -1,5 +1,6 @@
 """Shared Jinja presentation, localization, redirects and sanitized Markdown."""
 
+from datetime import datetime, timezone, tzinfo
 from pathlib import Path
 import nh3
 from fastapi import Request
@@ -26,6 +27,31 @@ templates.env.globals.update(
     access_environment_label=access_environment_label,
     access_account_category_label=access_account_category_label,
 )
+
+
+def local_timestamp(value: str | datetime | None, zone: tzinfo | None = None) -> dict[str, str] | None:
+    """Display an instant in the host zone, interpreting bare SQLite times as UTC."""
+    try:
+        stamp = datetime.fromisoformat(value) if isinstance(value, str) else value
+        if not isinstance(stamp, datetime):
+            return None
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        local = stamp.astimezone(zone)
+        return {"iso": stamp.isoformat(), "date": local.date().isoformat(), "time": local.strftime("%H:%M:%S %z")}
+    except (OSError, OverflowError, ValueError):
+        return None
+
+
+def local_file_timestamp(mtime_ns: int, zone: tzinfo | None = None) -> dict[str, str] | None:
+    try:
+        stamp = datetime.fromtimestamp(mtime_ns // 1_000_000_000, tz=timezone.utc)
+    except (OSError, OverflowError, TypeError, ValueError):
+        return None
+    return local_timestamp(stamp, zone)
+
+
+templates.env.filters.update(local_timestamp=local_timestamp, local_file_timestamp=local_file_timestamp)
 
 
 def page_context(request: Request, **values: object) -> dict[str, object]:

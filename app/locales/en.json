@@ -271,6 +271,7 @@
   "更換密碼（留白表示不變）": "Change password (leave blank to keep it)",
   "更新於": "Updated",
   "最後更新": "Last updated",
+  "時間以主機本地時區顯示（含 UTC 偏移）。": "Times use the server’s local time zone (with UTC offsets).",
   "未指定": "Unassigned",
   "未設定": "Not configured",
   "標籤": "Tags",

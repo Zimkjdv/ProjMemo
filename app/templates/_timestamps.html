@@ -1,0 +1,7 @@
+{% macro timestamp(value, fallback, stacked=false) -%}
+  {%- if value -%}
+    <time datetime="{{ value.iso }}">{{ value.date }}{% if stacked %}<small>{{ value.time }}</small>{% else %} {{ value.time }}{% endif %}</time>
+  {%- else -%}
+    {{ fallback }}
+  {%- endif -%}
+{%- endmacro %}

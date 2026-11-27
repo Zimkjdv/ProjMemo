@@ -2,6 +2,7 @@
 {% block title %}{{ t("專案列表｜ProjMemo") }}{% endblock %}
 {% block content %}
 {% from "_handover_progress.html" import handover_progress_bar with context %}
+{% from "_timestamps.html" import timestamp %}
 <section class="hero page-hero dashboard-hero" aria-labelledby="home-intro-title">
   <div class="hero-copy-block">
     <div class="hero-title-wrap">
@@ -87,6 +88,7 @@
   </div>
 </div>
 
+{% if projects %}<p class="field-help">{{ t('時間以主機本地時區顯示（含 UTC 偏移）。') }}</p>{% endif %}
 {% if projects and view_mode == 'cards' %}
 <section class="project-grid" aria-label="{{ t("專案卡片列表") }}">
   {% for project in projects %}
@@ -97,7 +99,7 @@
     {% if project.tags %}<div class="tag-list">{% for tag in project.tags.split(',') %}<span class="tag">{{ tag.strip() }}</span>{% endfor %}</div>{% endif %}
     {% if project.owner %}<p class="project-card-owner"><span>{{ t('負責人') }}</span> {{ project.owner }}</p>{% endif %}
     {{ handover_progress_bar(handover_progress[project.id]) }}
-    <div class="project-card-footer"><span>{{ t('移入垃圾桶於') if collection == 'trash' else t('更新於') }} {{ project.deleted_at if collection == 'trash' else project.updated_at }}</span><span class="card-arrow" aria-hidden="true">→</span></div>
+    <div class="project-card-footer"><span>{{ t('移入垃圾桶於') if collection == 'trash' else t('更新於') }} {{ timestamp((project.deleted_at if collection == 'trash' else project.updated_at)|local_timestamp, t('無紀錄')) }}</span><span class="card-arrow" aria-hidden="true">→</span></div>
   </a>
   {% endfor %}
 </section>
@@ -108,12 +110,12 @@
     <tbody>
       {% for project in projects %}
       <tr class="project-list-row">
-        <td class="project-list-main"><a href="/projects/{{ project.id }}{{ '/manage' if collection == 'trash' else '' }}">{{ project.name }}</a><span>{{ project.description or t('尚未填寫專案描述') }}</span>{% if collection == 'trash' %}<small>{{ t('移入垃圾桶於') }} {{ project.deleted_at }}</small>{% endif %}</td>
+        <td class="project-list-main"><a href="/projects/{{ project.id }}{{ '/manage' if collection == 'trash' else '' }}">{{ project.name }}</a><span>{{ project.description or t('尚未填寫專案描述') }}</span>{% if collection == 'trash' %}<small>{{ t('移入垃圾桶於') }} {{ timestamp(project.deleted_at|local_timestamp, t('無紀錄')) }}</small>{% endif %}</td>
         <td><span class="status status-{{ project.status }}">{{ status_label(project.status) }}</span></td>
         <td>{% if project.tags %}<div class="tag-list">{% for tag in project.tags.split(',') %}<span class="tag">{{ tag.strip() }}</span>{% endfor %}</div>{% else %}<span class="muted">—</span>{% endif %}</td>
         <td>{{ project.owner or t('未指定') }}</td>
         <td class="project-list-progress">{{ handover_progress_bar(handover_progress[project.id]) }}{% if collection != 'trash' and handover_progress[project.id].pending %}<a href="/projects/{{ project.id }}?checklist=pending#handover">{{ t('查看未完成項目') }}</a>{% endif %}</td>
-        <td class="project-list-updated">{{ project.updated_at }}</td>
+        <td class="project-list-updated">{{ timestamp(project.updated_at|local_timestamp, t('無紀錄')) }}</td>
         <td><a class="project-list-open" href="/projects/{{ project.id }}{{ '/manage' if collection == 'trash' else '' }}" aria-label="{{ t("開啟") }} {{ project.name }}">→</a></td>
       </tr>
       {% endfor %}

@@ -36,7 +36,7 @@ def backup_page_data(recovery_filename: str = "") -> dict[str, object]:
                 "filename": record["filename"],
                 "before_delete": record["filename"].startswith("projmemo-pre-delete-"),
                 "before_vault_change": record["filename"].startswith("projmemo-pre-vault-change-"),
-                "created_at": record["created_at"],
+                "mtime_ns": record["mtime_ns"],
                 "size_mb": max(record["size"] / (1024 * 1024), 0.01),
             })
     except (OSError, ApplicationError):

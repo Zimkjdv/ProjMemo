@@ -204,7 +204,7 @@ html[lang="en"] .dashboard-hero .hero-title, html[lang="en"] .dashboard-hero .he
 .empty-icon { width: 42px; height: 42px; display: inline-grid; place-items: center; border-radius: 12px; color: var(--primary); background: var(--primary-soft); font-size: 1.2rem; font-weight: 700; }
 
 /* Project list and pagination */
-.project-table-container { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.project-table-container { position: relative; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
 .project-list { width: 100%; min-width: 790px; border-collapse: collapse; text-align: left; }
 .project-list th { padding: 12px 15px; border-bottom: 1px solid var(--line); color: var(--muted); background: #f9fafb; font-size: .73rem; font-weight: 700; white-space: nowrap; }
 .project-list td { padding: 13px 15px; border-bottom: 1px solid #f0f1f4; color: #475467; font-size: .82rem; vertical-align: middle; }
@@ -214,7 +214,6 @@ html[lang="en"] .dashboard-hero .hero-title, html[lang="en"] .dashboard-hero .he
 .project-list-main > a { display: block; width: fit-content; color: var(--ink); font-size: .9rem; font-weight: 700; }
 .project-list-main > span { display: block; max-width: 380px; overflow: hidden; color: var(--muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
 .project-list .tag-list { min-width: 90px; max-width: 200px; }
-.project-list-updated { white-space: nowrap; }
 .project-list-open { display: inline-grid; width: 30px; height: 30px; place-items: center; border-radius: 7px; font-size: 1.1rem; }
 .project-list-open:hover { background: var(--primary-soft); text-decoration: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
