@@ -6,6 +6,11 @@
 
 ## 2026-11-28
 
+### B01 更新現行文件說明
+
+- [x] **B01／A04** 澄清一鍵匯出的既有格式與「匯出選項」獨立選擇文件語言的行為。CI 與瀏覽器指南以 Playwright `--list` 查詢現行矩陣，歷史執行紀錄保留當時數量。架構與備註分頁文件補上 R08 PDF／Linux CJK 和 R06 Windows 真實縮放的完成連結。
+- [x] 本機匯出／CI 相關 Python **56 項通過、1 項 Linux／CJK 專用檢查略過**。Playwright 列出 Chromium、Firefox、Edge 各 56 項，共 168 項。文件連結與引用位置檢查通過。
+
 ### S02 備份警告寫入維運日誌
 
 - [x] `backup_activity_record_unavailable` 與 `backup_preview_cleanup_failed` 寫入各自 app 的 `logs/projmemo.log`，訊息只帶固定事件代碼。前者發生時備份檔仍可下載。後者保留背景與停止服務時的清理重試，同一待清理檔的連續失敗只記一次。[維運日誌](docs/operations-health.md#錯誤日誌)

@@ -1,6 +1,6 @@
 # R08 桌面瀏覽器回歸
 
-測試在獨立 Chromium／Firefox 引擎執行，不以 DOM 替身、TestClient 或 Header 測試代替瀏覽器。`tests/browser/package-lock.json` 固定 Playwright 1.64.1 與 npm integrity；僅開發／CI 使用，不改應用 runtime。原工作區每語言六項，R09 追加兩項、R10 再追加搜尋與原生交接兩項：兩引擎共 40 項，啟用 Edge 則 60 項；零自動 retry，任一失敗即非通過。歷史 run 數量不追改。
+互動回歸在獨立 Chromium／Firefox 引擎執行，Windows 可加上已安裝的 Edge。`tests/browser/package-lock.json` 固定 Playwright 1.64.1 與 npm integrity，供開發與 CI 使用。所有專案採零自動重試。用 `--list` 查看目前案例，以對應提交的測試輸出或 Actions 執行紀錄確認通過數。
 
 ## 重跑
 
@@ -14,6 +14,8 @@ npm test --prefix tests/browser
 ```
 
 Linux 改用 `.venv/bin/python`，安裝引擎時使用 `playwright install --with-deps chromium firefox`。不設定 `PROJMEMO_TEST_PYTHON` 時預設使用專案 `.venv`；也可指定獨立測試 venv。可加 `-- --project=firefox` 或 `-- --headed`；headed 會開啟測試瀏覽器，並非日常執行需求。
+
+安裝 npm 測試依賴後，執行 `npm test --prefix tests/browser -- --list` 可列出案例。Windows 要加入已安裝的 Edge，先設定 `$env:PROJMEMO_TEST_EDGE = "1"`；可加 `--project=edge` 查閱或執行該專案。正規執行缺少 Edge 時會失敗。Windows CI 跑三個專案，Linux job 須在 Run workflow 勾選 `run_linux` 才跑 Chromium／Firefox。
 
 測試自行啟動 Python fixture，先覆寫 DB 路徑為新建 `data/r08-browser-*` 私有目錄，再匯入應用。socket 綁定 loopback port 0 並保留到 Uvicorn 接手，不探測後重綁、不重用現有服務、沒有可指向正式主機的 base URL 參數。每例建立 55 筆假備註和一條 example.invalid URL，結束以 stdin EOF 正常關閉並清除私有 DB／日誌／復原點。若程序被強制終止可能留存目錄，先確認測試程序結束再刪除該輪精確路徑，不能批次清除整個 data。
 
@@ -47,9 +49,7 @@ R10 補強 fixture 結束順序：先關閉該例測試頁面，再讓 `appURL` 
 
 ## 驗收界線與原始規劃
 
-使用 1440 × 1000 headless 桌面 viewport。引擎為 Chrome for Testing 156.0.8078.4（Chromium revision 1248）與 Firefox 157.0（revision 1555）。本機 Chromium 12 項通過；Firefox 兩次啟動均發生 `spawn UNKNOWN`，未執行的測試不算通過，沒有調整或繞過系統安全政策。
-
-另支援已安裝 Edge：設定 `PROJMEMO_TEST_EDGE=1` 後可用 `-- --project=edge` 執行 12 項；沒有 Edge 不自動下載或略過。Windows CI 啟用 Edge（共 36 項），手動啟用 Linux 時跑兩引擎（24 項）；依使用者要求，Linux job 現在須於 Run workflow 勾選 `run_linux`，不在 push／PR 自動執行。實際平台結果須以該提交 run 為準；這不等同已驗證所有已安裝瀏覽器版本、真實 Windows 125%／150% 縮放、OS 剪貼簿或完整視覺可讀性。
+R08 當時使用 1440 × 1000 headless 桌面 viewport。引擎為 Chrome for Testing 156.0.8078.4（Chromium revision 1248）與 Firefox 157.0（revision 1555）。本機 Chromium 12 項通過；Firefox 兩次啟動均發生 `spawn UNKNOWN`，該次本機結果只記錄 Chromium。原工作區每語言六項，R09 追加兩項、R10 再追加搜尋與原生交接兩項，至 R10 的案例矩陣為兩引擎共 40 項，啟用 Edge 為 60 項。
 
 `8b979b8` 的 [run 38709940208](https://github.com/Zimkjdv/ProjMemo/actions/runs/38709940208) 最終成功：Windows 三瀏覽器 36 項、Python 462 項（1 個 Linux 專用 skip）、Node 66 項；Linux 兩引擎 24 項、Python 452 項（11 個 Windows 專用 skip）、Node 66 項及 CJK glyph。保留既有兩個第三方棄用警告。本機 Edge 另有 12 項通過；Firefox 的本機啟動限制仍如實保留，由真正 Windows runner 的 Firefox 結果補驗，不把本機未執行算成功。
 

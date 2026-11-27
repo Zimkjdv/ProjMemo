@@ -23,7 +23,7 @@ node --test tests/js/*.test.cjs
 
 ## 真實瀏覽器回歸
 
-執行中的 job 在 Python／Node 後，以獨立 `tests/browser/package-lock.json` 執行 `npm ci --ignore-scripts`、安裝對應 Playwright 引擎，最後執行互動測試。Windows 另啟用 runner 已安裝的 Edge（36 項），手動啟用 Linux 時安裝瀏覽器系統依賴後執行 Chromium／Firefox（24 項）。不自動略過缺少引擎、不 retry 掩蓋不穩定、不指向外部／正式服務；詳細案例及隔離／清理規範見 [瀏覽器回歸](browser-regression.md)。系統剪貼簿與真實 Windows 縮放不包含在本項內。
+執行中的 job 在 Python／Node 後，以獨立 `tests/browser/package-lock.json` 執行 `npm ci --ignore-scripts`、安裝對應 Playwright 引擎，最後執行互動測試。Windows 跑 Chromium、Firefox 與 runner 上的 Edge；手動啟用的 Linux job 跑 Chromium 與 Firefox。用 Playwright 的 `--list` 查看目前案例，以該提交的 GitHub Actions 執行紀錄確認各平台的實際結果。缺少引擎會使該次執行失敗。工作流程採零自動重試，測試服務限於隔離的 loopback fixture。系統剪貼簿與 Windows 真實縮放各有獨立驗收。[瀏覽器回歸](browser-regression.md#重跑) · [Windows 實機驗收](desktop-acceptance.md)
 
 ## Linux／字型範圍
 

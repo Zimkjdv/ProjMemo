@@ -92,6 +92,6 @@ R07 的 `SafeDiagnosticsMiddleware` 外包既有本機／資料庫 middleware，
 - `tests/test_architecture.py` 檢查邊界、共用列舉、app 狀態隔離、16 種內容操作的交易回滾／時間更新、加密失敗回滾及完整／不解密的普通匯出。
 - 依賴替身應套在實際擁有者：PDF 在 `app.services.exports.generate_project_pdf`，reveal 解密在 `app.services.accounts.decrypt_secret`，還原初始化／快照流程在 `app.services.backups`；不要重新匯入 `main.py` 當服務定位器。
 - 測試先以 `PROJMEMO_DB_PATH` 指向隔離資料庫，再進入 app lifespan；不得用正式 DB 驗證。完整執行 Python 與 Node 測試，舊版 migration、備份回復與加密 AAD 仍要一起回歸。
-- 本輪已用相同測試資料、固定 ReportLab 非內容時間資訊，確認重構前後普通／敏感 Markdown 與實際 PDF 輸出一致。這不是跨平台字型或全部長表格／視覺排版的驗收，R08 PDF 完整驗收仍保留。
+- 路由／服務重構時，以相同測試資料及固定的 ReportLab 非內容時間資訊，比對重構前後普通／敏感 Markdown 與實際 PDF 一致。後續 R08 又驗證了長表格與逐頁渲染，並於 2026-10-16 完成 Linux／CJK 補驗。[PDF 驗收](pdf-verification.md) · [Linux／CJK 結果](ci.md#2026-10-16-linuxcjk-修正後補驗)
 
 查詢／索引量測、UI 備註伺服器端分頁及 R05 表單回饋已交付；CI、啟動維運與其他待辦見 [ROADMAP.MD](../ROADMAP.MD)。本機單程序定位不變，未改成 Docker、多人或手機版。
