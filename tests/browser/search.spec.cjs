@@ -1,6 +1,35 @@
 const { test, expect, language, submit } = require('./fixtures.cjs');
 
+async function expectDeepNote(page) {
+  await expect(page).toHaveURL(/\/projects\/1\?note_id=1#note-1$/);
+  await expect(page.locator('#project-notes')).toHaveAttribute('data-notes-page', '3');
+  const note = page.locator('#note-1:target');
+  await expect(note.getByRole('heading')).toHaveText('Fixture note 00');
+  await expect(note.locator('.markdown-body')).toBeVisible();
+  await expect.poll(() => note.evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    return bounds.top >= document.querySelector('.content-navigation').getBoundingClientRect().bottom - 2 &&
+      bounds.top < innerHeight;
+  })).toBe(true);
+}
+
 for (const lang of ['zh-Hant', 'en']) {
+  test(`${lang}: search card opens the matched note on a deep page`, async ({ page, appURL }) => {
+    await language(page, appURL, lang);
+    await page.evaluate(() => localStorage.setItem('projmemo.detailView', 'list'));
+    await page.goto(appURL + '/?view=cards&search_scope=all&q=Fixture+note+00');
+    await expect(page.locator('.project-card-content')).toHaveAttribute('href', '/projects/1');
+    await page.locator('.project-note-match').press('Enter');
+    await expectDeepNote(page);
+    await expect(page.locator('#project-content')).toHaveAttribute('data-view', 'list');
+    const target = page.locator('#note-1 .note-content');
+    await target.locator('summary').click();
+    await expect(target).not.toHaveAttribute('open');
+    await page.locator('#project-notes [data-note-page][href*="notes_page=2&"]').click();
+    await expect(page.locator('#project-notes')).toHaveAttribute('data-notes-page', '2');
+    await expect(page).toHaveURL(url => !url.searchParams.has('note_id') && url.hash === '#project-notes');
+  });
+
   test(`${lang}: handover filter keeps the latest locally loaded notes and view`, async ({ page, appURL }) => {
     await language(page, appURL, lang);
     await page.goto(appURL + '/projects/1');
@@ -112,6 +141,9 @@ for (const lang of ['zh-Hant', 'en']) {
       await context.route('**/*', route => new URL(route.request().url()).origin === appURL ? route.continue() : route.abort());
       const page = await context.newPage();
       await language(page, appURL, lang);
+      await page.goto(appURL + '/?view=list&search_scope=all&q=Fixture+note+00');
+      await page.locator('.project-note-match').click();
+      await expectDeepNote(page);
       await page.goto(appURL + '/projects/1');
       await page.locator('#handover .add-form > summary').click();
       const form = page.locator('#handover .add-form form');

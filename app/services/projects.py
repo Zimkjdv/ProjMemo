@@ -10,7 +10,9 @@ from ..errors import ApplicationError
 from ..validation import normalize_fields
 from ..options import STATUS_OPTIONS
 from ..project_data import ProjectData
-from ..project_search import PROGRESS_COLUMNS, filter_options, handover_progress, has_token, normalized_filters, project_where
+from ..project_search import (
+    PROGRESS_COLUMNS, filter_options, handover_progress, has_token, matching_notes, normalized_filters, project_where,
+)
 from .vault import read_vault_settings
 
 
@@ -150,6 +152,8 @@ def list_projects(
             "ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?",
             [*params, page_size, (page - 1) * page_size],
         ).fetchall()
+        note_matches = (matching_notes(connection, [row["id"] for row in projects], q)
+                        if q and extra["search_scope"] == "all" else {})
 
     first_page = max(1, min(page - 2, page_count - 4)) if page_count else 0
     last_page = min(page_count, first_page + 4) if page_count else 0
@@ -163,6 +167,7 @@ def list_projects(
     ]
     return dict(
         projects=projects,
+        note_matches=note_matches,
         collection=collection,
         collection_counts=collection_counts,
         collection_urls={scope: project_list_url(q, selected_status, view_mode, page_size, 1, scope, **extra)

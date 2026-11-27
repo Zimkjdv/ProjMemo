@@ -37,24 +37,47 @@ def normalized_filters(*, q="", owner="", tag="", search_scope="basic", handover
     return values
 
 
+def literal_pattern(q):
+    # Treat %, _ and backslash as literal user text, not hidden wildcards.
+    return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
+def _like_fields(table, fields):
+    return " OR ".join(f"{table}.{name} LIKE ? ESCAPE '\\'" for name in fields)
+
+
 def search_conditions(pattern, include_content):
-    clauses = ["(" + " OR ".join(f"projects.{name} LIKE ? ESCAPE '\\'"
-               for name in ("name", "description", "tags", "owner")) + ")"]
+    clauses = ["(" + _like_fields("projects", ("name", "description", "tags", "owner")) + ")"]
     params = [pattern] * 4
     if include_content:
         for table, fields in CONTENT_FIELDS.items():
-            body = " OR ".join(f"{table}.{name} LIKE ? ESCAPE '\\'" for name in fields)
+            body = _like_fields(table, fields)
             clauses.append(f"EXISTS (SELECT 1 FROM {table} WHERE {table}.project_id = projects.id AND ({body}))")
             params.extend([pattern] * len(fields))
     return "(" + " OR ".join(clauses) + ")", params
 
 
+def matching_notes(connection, project_ids, q):
+    """Find one note per visible result in the same order as its workspace."""
+    if not project_ids:
+        return {}
+    fields = CONTENT_FIELDS["notes"]
+    placeholders = ", ".join("?" for _ in project_ids)
+    rows = connection.execute(
+        f"""SELECT projects.id, (
+               SELECT notes.id FROM notes
+               WHERE notes.project_id = projects.id AND ({_like_fields('notes', fields)})
+               ORDER BY notes.id DESC LIMIT 1
+           ) FROM projects WHERE projects.id IN ({placeholders})""",
+        [literal_pattern(q)] * len(fields) + project_ids,
+    )
+    return {project_id: note_id for project_id, note_id in rows if note_id is not None}
+
+
 def project_where(*, collection, status, q, owner, tag, search_scope, handover):
     filters, params = [COLLECTION_FILTERS[collection]], []
     if q:
-        # Treat %, _ and backslash as literal user text, not hidden wildcards.
-        pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        expression, values = search_conditions(pattern, search_scope == "all")
+        expression, values = search_conditions(literal_pattern(q), search_scope == "all")
         filters.append(expression)
         params.extend(values)
     if status:

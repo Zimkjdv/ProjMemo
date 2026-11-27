@@ -94,6 +94,75 @@ def test_many_matching_children_do_not_duplicate_projects_or_progress(database):
     values = projects.list_projects(q="needle", search_scope="all")
     assert values["total_count"] == 1 and len(values["projects"]) == 1
     assert values["handover_progress"][1]["total"] == 2
+    assert values["note_matches"] == {1: 31}
+
+
+@pytest.mark.parametrize("language,view", [("zh-Hant", "cards"), ("en", "list")])
+def test_search_note_link_uses_literal_matching_order_and_current_page(database, language, view):
+    term = r"DEPLOY%_x\path"
+    with db.db_session(write=True) as connection:
+        connection.execute("INSERT INTO notes(project_id,title,content_markdown) VALUES(1,?,'Earlier hit')", (term,))
+        match = connection.execute("INSERT INTO notes(project_id,title,content_markdown) VALUES(1,'Deep body hit',?)",
+                                   ("Private fixture body " + term.lower(),)).lastrowid
+        connection.executemany("INSERT INTO notes(project_id,title,content_markdown) VALUES(1,?,'Later fixture')",
+                               [(f"Unrelated {number:02}",) for number in range(58)] + [(r"DEPLOYabcQx\path",)])
+        connection.execute("INSERT INTO project_urls(project_id,title,url) VALUES(2,?,'https://example.invalid')", (term,))
+
+    with TestClient(create_app()) as client:
+        client.cookies.set("projmemo_language", language)
+        response = client.get("/", params={"q": term, "search_scope": "all", "view": view})
+        assert response.status_code == 200
+        filters = projects.list_projects(q=term, search_scope="all", view=view)
+        assert filters["total_count"] == 2 and filters["note_matches"] == {1: match}
+        assert projects.list_projects(q=term, search_scope="basic")["note_matches"] == {}
+        links = [node.attrs for node in FormDocument(response.text).root.walk()
+                 if node.tag == "a" and node.attrs.get("class") == "project-note-match"]
+        assert len(links) == 1
+        assert ("查看命中備註" if language == "zh-Hant" else "Go to matching note") in links[0]["aria-label"]
+        href = f"/projects/1?note_id={match}#note-{match}"
+        assert links[0]["href"] == href
+        assert 'href="/projects/1"' in response.text and "Private fixture body" not in response.text
+        for size, expected in [(10, 6), (20, 3), (50, 2)]:
+            page = client.get(f"/projects/1?note_id={match}&notes_size={size}")
+            assert f'data-notes-page="{expected}"' in page.text
+            assert f'id="note-{match}"' in page.text
+            assert "data-note-target open" in page.text and "Private fixture body" in page.text
+
+        # A bookmark resolves the note's current rank after another edit.
+        with db.db_session(write=True) as connection:
+            connection.execute("INSERT INTO notes(project_id,title,content_markdown) VALUES(1,'Newest','Other content')")
+        opened = client.get(href)
+        assert 'data-notes-page="4"' in opened.text and f'id="note-{match}"' in opened.text
+
+
+def test_note_links_are_limited_to_the_current_search_page(database):
+    with db.db_session(write=True) as connection:
+        for number in range(4, 18):
+            connection.execute("INSERT INTO projects(id,name) VALUES(?,?)", (number, f"Extra project {number}"))
+            connection.execute("INSERT INTO notes(project_id,title,content_markdown) VALUES(?,'Page needle','Fixture')", (number,))
+    for page, count in [(1, 10), (2, 4)]:
+        result = projects.list_projects(q="Page needle", search_scope="all", page=page)
+        assert result["total_count"] == 14
+        assert len(result["note_matches"]) == count
+        assert set(result["note_matches"]) == {row["id"] for row in result["projects"]}
+
+
+def test_deleted_foreign_and_invalid_note_links_keep_the_existing_page(database):
+    with db.db_session(write=True) as connection:
+        deleted = connection.execute("INSERT INTO notes(project_id,title,content_markdown) VALUES(1,'Gone','Removed')").lastrowid
+        connection.execute("DELETE FROM notes WHERE id=?", (deleted,))
+        other = connection.execute("INSERT INTO notes(project_id,title,content_markdown) VALUES(2,'Other project','Hidden')").lastrowid
+        connection.executemany("INSERT INTO notes(project_id,title,content_markdown) VALUES(1,?,'Fixture')",
+                               [(f"Recent {number:02}",) for number in range(25)])
+
+    with TestClient(create_app()) as client:
+        for invalid in (str(deleted), str(other), "01", "9" * 50, "not an id"):
+            response = client.get("/projects/1", params={"notes_page": 2, "note_id": invalid})
+            assert response.status_code == 200 and 'data-notes-page="2"' in response.text
+            assert "data-note-target" not in response.text and "Other project" not in response.text
+        with db.db_session(write=True) as connection:
+            connection.execute("UPDATE projects SET deleted_at=CURRENT_TIMESTAMP WHERE id=1")
+        assert client.get("/projects/1?note_id=1").status_code == 404
 
 
 def test_search_never_reads_secret_columns_or_derives_keys(database, monkeypatch):
@@ -143,6 +212,7 @@ def test_collection_boundaries_and_trash_cannot_probe_hidden_content(database, c
             connection.execute(f"UPDATE projects SET {column}=CURRENT_TIMESTAMP WHERE id=1")
     values = projects.list_projects(collection=collection, q="Retained body", search_scope="all")
     assert values["total_count"] == (0 if collection == "trash" else 1)
+    assert values["note_matches"] == ({} if collection == "trash" else {1: 1})
     assert values["search_scope"] == ("basic" if collection == "trash" else "all")
     assert ids(collection=collection, owner="Ryan", tag="Python") == [1]
     options = projects.list_projects(collection=collection)

@@ -16,6 +16,7 @@
   "尚有未完成項目": "Has unfinished items",
   "負責人與標籤以單一完整名稱比對，不區分大小寫；多個條件取交集。": "Owner and tag filters match one complete name, case-insensitively. Multiple filters must all match.",
   "查看未完成項目": "View unfinished items",
+  "查看命中備註": "Go to matching note",
   "交接項目篩選": "Filter handover items",
   "全部交接項目": "All handover items",
   "僅未完成": "Unfinished only",

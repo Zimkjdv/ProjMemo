@@ -28,6 +28,7 @@
     notes.forEach((note) => {
       if (initialized.has(note)) return;
       initialized.add(note);
+      if (note.dataset.noteTarget !== undefined) choices.set(note, true);
       note.querySelector("summary").addEventListener("click", (event) => {
         event.preventDefault();
         choices.set(note, !note.open);

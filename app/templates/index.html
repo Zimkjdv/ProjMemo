@@ -3,6 +3,9 @@
 {% block content %}
 {% from "_handover_progress.html" import handover_progress_bar with context %}
 {% from "_timestamps.html" import timestamp %}
+{% macro matching_note_link(project, note_id) %}
+  <a class="project-note-match" href="/projects/{{ project.id }}?note_id={{ note_id }}#note-{{ note_id }}" aria-label="{{ t('查看命中備註') }} · {{ project.name }}">{{ t('查看命中備註') }}</a>
+{% endmacro %}
 <section class="hero page-hero dashboard-hero" aria-labelledby="home-intro-title">
   <div class="hero-copy-block">
     <div class="hero-title-wrap">
@@ -92,7 +95,12 @@
 {% if projects and view_mode == 'cards' %}
 <section class="project-grid" aria-label="{{ t("專案卡片列表") }}">
   {% for project in projects %}
+  {% set note_id = note_matches.get(project.id) %}
+  {% if note_id is not none %}
+  <article class="project-card"><a class="project-card-content" href="/projects/{{ project.id }}">
+  {% else %}
   <a class="project-card" href="/projects/{{ project.id }}{{ '/manage' if collection == 'trash' else '' }}">
+  {% endif %}
     <div class="project-card-top"><span class="project-card-icon" aria-hidden="true">{{ project.name[:1]|upper }}</span><span class="status status-{{ project.status }}">{{ status_label(project.status) }}</span></div>
     <h3>{{ project.name }}</h3>
     <p class="project-card-description">{{ project.description or t('新增一段簡短描述，記下這個專案的目的。') }}</p>
@@ -101,6 +109,7 @@
     {{ handover_progress_bar(handover_progress[project.id]) }}
     <div class="project-card-footer"><span>{{ t('移入垃圾桶於') if collection == 'trash' else t('更新於') }} {{ timestamp((project.deleted_at if collection == 'trash' else project.updated_at)|local_timestamp, t('無紀錄')) }}</span><span class="card-arrow" aria-hidden="true">→</span></div>
   </a>
+  {% if note_id is not none %}{{ matching_note_link(project, note_id) }}</article>{% endif %}
   {% endfor %}
 </section>
 {% elif projects %}
@@ -109,8 +118,9 @@
     <thead><tr><th scope="col">{{ t("專案") }}</th><th scope="col">{{ t("狀態") }}</th><th scope="col">{{ t("標籤") }}</th><th scope="col">{{ t("負責人") }}</th><th scope="col">{{ t('交接進度') }}</th><th scope="col">{{ t("最後更新") }}</th><th scope="col"><span class="visually-hidden">{{ t("開啟") }}</span></th></tr></thead>
     <tbody>
       {% for project in projects %}
+      {% set note_id = note_matches.get(project.id) %}
       <tr class="project-list-row">
-        <td class="project-list-main"><a href="/projects/{{ project.id }}{{ '/manage' if collection == 'trash' else '' }}">{{ project.name }}</a><span>{{ project.description or t('尚未填寫專案描述') }}</span>{% if collection == 'trash' %}<small>{{ t('移入垃圾桶於') }} {{ timestamp(project.deleted_at|local_timestamp, t('無紀錄')) }}</small>{% endif %}</td>
+        <td class="project-list-main"><a href="/projects/{{ project.id }}{{ '/manage' if collection == 'trash' else '' }}">{{ project.name }}</a><span>{{ project.description or t('尚未填寫專案描述') }}</span>{% if collection == 'trash' %}<small>{{ t('移入垃圾桶於') }} {{ timestamp(project.deleted_at|local_timestamp, t('無紀錄')) }}</small>{% endif %}{% if note_id is not none %}{{ matching_note_link(project, note_id) }}{% endif %}</td>
         <td><span class="status status-{{ project.status }}">{{ status_label(project.status) }}</span></td>
         <td>{% if project.tags %}<div class="tag-list">{% for tag in project.tags.split(',') %}<span class="tag">{{ tag.strip() }}</span>{% endfor %}</div>{% else %}<span class="muted">—</span>{% endif %}</td>
         <td>{{ project.owner or t('未指定') }}</td>

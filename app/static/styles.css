@@ -184,6 +184,9 @@ html[lang="en"] .dashboard-hero .hero-title, html[lang="en"] .dashboard-hero .he
 .project-card, .panel, .empty-state { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
 .project-card { display: flex; min-height: 205px; flex-direction: column; padding: 20px; color: var(--ink); transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
 .project-card:hover { border-color: #c8d0f8; box-shadow: 0 12px 30px rgba(16, 24, 40, .08); text-decoration: none; transform: translateY(-2px); }
+.project-card-content { display: flex; flex: 1; flex-direction: column; color: inherit; }
+.project-card-content:hover { text-decoration: none; }
+.project-card > .project-note-match { align-self: flex-start; margin-top: 8px; font-size: .78rem; font-weight: 650; }
 .project-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .project-card-icon { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #e0e7ff; border-radius: 11px; color: var(--primary); background: var(--primary-soft); font-size: 1rem; font-weight: 800; }
 .project-card h3 { margin: 16px 0 5px; font-size: 1.1rem; }
@@ -212,6 +215,7 @@ html[lang="en"] .dashboard-hero .hero-title, html[lang="en"] .dashboard-hero .he
 .project-list tbody tr:hover { background: #fafbff; }
 .project-list-main { min-width: 240px; }
 .project-list-main > a { display: block; width: fit-content; color: var(--ink); font-size: .9rem; font-weight: 700; }
+.project-list-main > .project-note-match { margin-top: 6px; color: var(--primary); font-size: .78rem; }
 .project-list-main > span { display: block; max-width: 380px; overflow: hidden; color: var(--muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
 .project-list .tag-list { min-width: 90px; max-width: 200px; }
 .project-list-open { display: inline-grid; width: 30px; height: 30px; place-items: center; border-radius: 7px; font-size: 1.1rem; }
@@ -299,6 +303,8 @@ html.project-detail-page { scroll-padding-top: 0; }
 .url-expand-button[hidden] { display: none; }
 .url-expand-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 3px; }
 .note-card { min-width: 0; padding: 15px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.note-card[id] { scroll-margin-top: var(--project-anchor-offset, 170px); }
+.note-card:target { outline: 2px solid var(--primary); outline-offset: 2px; }
 .note-heading, .checklist-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .note-heading > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .note-category { display: inline-flex; align-items: center; gap: 5px; color: #475467; }
