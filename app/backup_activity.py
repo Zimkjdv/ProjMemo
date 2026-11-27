@@ -9,7 +9,7 @@ import stat
 import tempfile
 import threading
 
-from .backup_retention import safe_directory
+from .backup import safe_recovery_directory
 from .errors import ApplicationError
 
 
@@ -19,7 +19,7 @@ _filename = "download-activity.json"
 
 def read_download_activity(database: Path) -> dict:
     try:
-        path = safe_directory(database) / _filename
+        path = safe_recovery_directory(database) / _filename
         if not path.exists() and not path.is_symlink():
             return {"state": "missing"}
         info = path.lstat()
@@ -44,7 +44,7 @@ def record_download_generation(database: Path) -> None:
     temporary = None
     try:
         with _lock:
-            directory = safe_directory(database, create=True)
+            directory = safe_recovery_directory(database, create=True)
             destination = directory / _filename
             if destination.exists() or destination.is_symlink():
                 info = destination.lstat()

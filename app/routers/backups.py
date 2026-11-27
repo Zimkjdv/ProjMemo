@@ -8,7 +8,7 @@ from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.background import BackgroundTask
 
-from ..backup import BackupRestoreError, BackupValidationError
+from ..backup import BackupRestoreError, BackupValidationError, RecoveryDirectoryError
 from ..errors import ApplicationError
 from ..presentation import page_context, templates
 from ..runtime import get_runtime
@@ -56,6 +56,8 @@ def download_database_backup() -> FileResponse:
 def restore_database_backup(request: Request, backup_file: UploadFile = File(..., json_schema_extra=_binary_upload_schema)) -> Response:
     try:
         recovery_path = backups.restore_upload(backup_file.file, get_runtime(request))
+    except RecoveryDirectoryError as error:
+        return _backup_page(request, error=error.detail, status_code=error.status_code)
     except BackupValidationError as error:
         return _backup_page(request, error=str(error), status_code=400)
     except BackupRestoreError as error:

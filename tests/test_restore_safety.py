@@ -149,6 +149,24 @@ def test_snapshot_failure_leaves_original_and_does_not_clear_sessions(databases,
         pass
 
 
+def test_invalid_pre_restore_snapshot_is_removed_before_replacement(databases, monkeypatch):
+    current, incoming = databases
+    before = current.read_bytes()
+    cleared = []
+
+    def invalid_snapshot(source, destination):
+        assert source == current
+        destination.write_bytes(b"Incomplete test snapshot")
+
+    monkeypatch.setattr(backups, "create_database_backup", invalid_snapshot)
+    with pytest.raises(OSError, match="pre-restore recovery point"):
+        backups.restore_database(incoming, current, on_replace=lambda: cleared.append(True))
+
+    assert cleared == []
+    assert current.read_bytes() == before
+    assert not list(backups.recovery_directory(current).iterdir())
+
+
 def test_post_initialization_validation_failure_is_recovered(databases):
     current, incoming = databases
     def corrupt_initialized_settings(path):

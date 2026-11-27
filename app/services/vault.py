@@ -4,7 +4,7 @@ import sqlite3
 
 from ..db import database_path, db_session
 from ..database_access import DatabaseBusyError, access_for
-from ..backup import create_vault_change_snapshot
+from ..backup import RecoveryDirectoryError, create_vault_change_snapshot
 from ..errors import ApplicationError
 from ..runtime import AppRuntime
 from ..vault import (
@@ -169,6 +169,6 @@ def change_master_password(runtime: AppRuntime, current_password: str, new_passw
                 if not unchanged:
                     access.require_recovery()
                     raise DatabaseBusyError("資料庫需要復原，請保留備份並停止程式後復原。") from None
-            if isinstance(error, DatabaseBusyError):
+            if isinstance(error, (DatabaseBusyError, RecoveryDirectoryError)):
                 raise
             raise ApplicationError(503, "主密碼更換未完成。請保留復原點，確認資料狀態後再試；如需復原，請前往資料備份。") from None

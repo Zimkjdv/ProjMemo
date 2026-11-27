@@ -8,7 +8,7 @@ import time
 import pytest
 
 from app import backup_retention as retention
-from app.backup import create_database_backup, recovery_directory
+from app.backup import create_database_backup, recovery_directory, safe_recovery_directory
 from app.errors import ApplicationError
 from app.main import create_app
 from app.services import backups
@@ -185,7 +185,7 @@ def test_linked_recovery_directory_is_rejected_without_accessing_target(sources,
     original = getattr(Path, method)
     monkeypatch.setattr(Path, method, lambda path: path == directory or original(path))
     with pytest.raises(ApplicationError):
-        retention.safe_directory(current, create=True)
+        safe_recovery_directory(current, create=True)
     assert not directory.exists()
 
 

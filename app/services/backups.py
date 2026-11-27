@@ -6,7 +6,7 @@ from typing import BinaryIO
 
 from ..backup import (
     create_temporary_backup, is_recovery_backup_filename,
-    restore_database, save_uploaded_backup,
+    restore_database, safe_recovery_directory, save_uploaded_backup,
 )
 from ..backup_inspection import database_fingerprint, inspect_backup
 from ..backup_activity import read_download_activity, record_download_generation
@@ -84,7 +84,7 @@ def recovery_backup_path(filename: str) -> Path:
     if not is_recovery_backup_filename(filename):
         raise ApplicationError(404, "找不到此備份檔")
     try:
-        directory = retention.safe_directory(database_path()).resolve()
+        directory = safe_recovery_directory(database_path()).resolve()
     except ApplicationError:
         raise ApplicationError(404, "找不到此備份檔") from None
     path = directory / filename

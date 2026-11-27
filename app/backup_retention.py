@@ -8,21 +8,12 @@ import stat
 import tempfile
 import time
 
-from .backup import BackupValidationError, is_recovery_backup_filename, recovery_directory, validate_backup
+from .backup import BackupValidationError, is_recovery_backup_filename, safe_recovery_directory, validate_backup
 from .errors import ApplicationError
 
 
 DEFAULT_POLICY = {"version": 1, "mode": "all", "keep_count": 10, "min_age_days": 30}
 MAX_CLEANUP_FILES = 100
-
-
-def safe_directory(database, *, create=False):
-    directory = recovery_directory(database)
-    if directory.is_symlink() or directory.is_junction():
-        raise ApplicationError(400, "復原點目錄不可使用連結，請先檢查備份位置。")
-    if create:
-        directory.mkdir(parents=True, exist_ok=True)
-    return directory
 
 
 def normalized_policy(mode, keep_count, min_age_days):
@@ -38,7 +29,7 @@ def normalized_policy(mode, keep_count, min_age_days):
 
 
 def read_policy(database):
-    path = safe_directory(database) / "retention-policy.json"
+    path = safe_recovery_directory(database) / "retention-policy.json"
     if path.is_symlink() or path.is_junction():
         raise ApplicationError(503, "保留策略無法讀取，已停止清理；請保留復原點並檢查設定檔。")
     try:
@@ -60,7 +51,7 @@ def read_policy(database):
 
 
 def save_policy(database, policy):
-    directory = safe_directory(database, create=True)
+    directory = safe_recovery_directory(database, create=True)
     destination = directory / "retention-policy.json"
     if destination.is_symlink() or destination.is_junction():
         raise ApplicationError(400, "復原點目錄不可使用連結，請先檢查備份位置。")
@@ -76,7 +67,7 @@ def save_policy(database, policy):
 
 
 def recovery_files(database):
-    directory = safe_directory(database)
+    directory = safe_recovery_directory(database)
     records = []
     if not directory.exists():
         return records
@@ -111,7 +102,7 @@ def verify_retained_copy(database, candidates):
     for item in recovery_files(database):
         if item["filename"] not in removed:
             try:
-                validate_backup(safe_directory(database) / item["filename"])
+                validate_backup(safe_recovery_directory(database) / item["filename"])
                 return
             except BackupValidationError:
                 continue
@@ -126,7 +117,7 @@ def delete_candidates(database, candidates):
     deleted = 0
     for item in candidates:
         try:
-            (safe_directory(database) / item["filename"]).unlink()
+            (safe_recovery_directory(database) / item["filename"]).unlink()
         except OSError:
             return {"deleted": deleted, "remaining": len(candidates) - deleted}
         deleted += 1

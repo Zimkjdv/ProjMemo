@@ -10,6 +10,7 @@ from typing import BinaryIO, Callable
 
 from .db import init_db
 from .database_access import access_for
+from .errors import ApplicationError
 from .schema_validation import (
     SchemaValidationError as BackupValidationError,
     validate_schema,
@@ -32,8 +33,22 @@ class BackupRestoreError(RuntimeError):
         self.recovered = recovered
 
 
+class RecoveryDirectoryError(ApplicationError):
+    def __init__(self) -> None:
+        super().__init__(400, "復原點目錄不可使用連結，請先檢查備份位置。")
+
+
 def recovery_directory(database_file: Path) -> Path:
     return database_file.parent / "backups"
+
+
+def safe_recovery_directory(database_file: Path, *, create: bool = False) -> Path:
+    directory = recovery_directory(database_file)
+    if directory.is_symlink() or directory.is_junction():
+        raise RecoveryDirectoryError()
+    if create:
+        directory.mkdir(parents=True, exist_ok=True)
+    return directory
 
 
 def is_recovery_backup_filename(filename: str) -> bool:
@@ -128,15 +143,11 @@ def create_deletion_snapshot(database_file: Path) -> Path:
 
 def create_vault_change_snapshot(database_file: Path) -> Path:
     """A committed, verified old-key recovery copy, before the caller writes."""
-    directory = recovery_directory(database_file)
-    if directory.is_symlink() or directory.is_junction():
-        raise OSError("Recovery directory must not be a link")
     return _create_reserved_snapshot(database_file, "vault-change")
 
 
 def _create_reserved_snapshot(database_file: Path, purpose: str) -> Path:
-    directory = recovery_directory(database_file)
-    directory.mkdir(parents=True, exist_ok=True)
+    directory = safe_recovery_directory(database_file, create=True)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     destination = directory / f"projmemo-pre-{purpose}-{timestamp}.sqlite3"
     with destination.open("xb"):
@@ -160,15 +171,13 @@ def restore_database(
     validate_backup(uploaded_path)
     access = access_for(database_file)
     with access.maintenance():
-        backups = recovery_directory(database_file)
-        backups.mkdir(parents=True, exist_ok=True)
-        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        recovery_path = backups / f"projmemo-pre-restore-{timestamp}.sqlite3"
-        create_database_backup(database_file, recovery_path)
+        try:
+            recovery_path = _create_reserved_snapshot(database_file, "restore")
+        except BackupValidationError as error:
+            raise OSError("Could not validate the pre-restore recovery point") from error
 
         if expected_current is not None:
             from .backup_inspection import database_fingerprint
-            from .errors import ApplicationError
             if database_fingerprint(recovery_path) != expected_current:
                 raise ApplicationError(409, "目前資料已在預覽後變更，尚未替換；請重新預覽並確認。")
 
