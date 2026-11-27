@@ -6,6 +6,12 @@
 
 ## 2026-11-28
 
+### B08 共用 SQLite 交易 authorizer
+
+- [x] **B08／A08** 資料庫遷移與主密碼更換共用 `app/sqlite_policy.py` 的 `atomic_write_authorizer`，沿用原模組的 callback 名稱。兩條流程仍各自安裝及解除限制，並管理交易提交、失敗回滾與後續處理。[資料庫遷移](docs/database-migrations.md) · [主密碼更換](docs/master-password-change.md)
+- [x] 新增共用規則的 SQLite 回歸，確認回呼可讀寫資料，交易控制、隱式提交、savepoint、ATTACH 及 DETACH 仍會被拒絕。相關 Python **160 項通過**，Node **83 項通過**，雙語 Edge **6 項通過**，涵蓋主密碼更換、重試、舊金鑰復原與無 JavaScript 還原。來源、雙語 catalog 和文件連結檢查通過。
+- [x] 完整 Python 回歸 **758 項通過、5 項略過**。四項要求建立目錄 symlink 的權限，一項為 Linux CI 的 CJK 字形檢查。比對確認兩條流程的交易與錯誤回復程式等價。
+
 ### B07 可復原地封存本機測試產物
 
 - [x] **B07／A07** 依原清單確認根目錄快取與九個 R11 目錄皆為本機測試產物。檢查 Git 追蹤狀態、活動測試程序、連結節點與逐檔獨占控制代碼後，將十個目錄移到 Git 忽略的 `data/b07-quarantine/2026-11-28/`。封存共 **11,451 個檔案、417,806,036 位元組**，保留於原磁碟。[封存與復原](docs/local-operations.md#本機測試產物封存)

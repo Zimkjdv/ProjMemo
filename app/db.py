@@ -15,6 +15,7 @@ from .schema_validation import validate_schema
 from .sqlite_policy import (
     DATABASE_BUSY_MESSAGE, SQLITE_LOCK_WAIT_SECONDS, copy_database as _copy_database, is_lock_error,
 )
+from .sqlite_policy import atomic_write_authorizer as _migration_authorizer
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -105,15 +106,6 @@ def _create_migration_snapshot(path: Path, version: int) -> Path:
         snapshot.unlink(missing_ok=True)
         raise
     return snapshot
-
-
-def _migration_authorizer(action, first, second, database, source):
-    # Guard the one atomic upgrade transaction against accidental commit(),
-    # executescript(), savepoints, or attached/external databases in callbacks.
-    if action in {sqlite3.SQLITE_TRANSACTION, sqlite3.SQLITE_SAVEPOINT,
-                  sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH}:
-        return sqlite3.SQLITE_DENY
-    return sqlite3.SQLITE_OK
 
 
 def init_db(path: Path | None = None) -> None:

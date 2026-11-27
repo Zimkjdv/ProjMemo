@@ -2,7 +2,7 @@
 
 日期：2026-10-22（Asia/Taipei）。稽核基準：`813a081bab9c34deab25cf9e9f76670f026abdcd`。
 
-> **2026-11-28 複查與整併**　已依 `ae76d2b` 逐項複查。S01 復原點可取回性、S02 備份警告落檔與 B01–B07 的整理均已完成。B08 的保留理由列於 Roadmap。下文的「本輪」、核准範圍及測試紀錄均指 10 月 22 日。[S01 完成紀錄](../CHANGELOG.MD#s01-復原點可取回性) · [S02 完成紀錄](../CHANGELOG.MD#s02-備份警告寫入維運日誌) · [B01–B07 完成紀錄](../CHANGELOG.MD#2026-11-28) · [B08 複查決定](../ROADMAP.MD#十月稽核的整理建議)
+> **2026-11-28 複查與整併**　已依 `ae76d2b` 逐項複查。S01 復原點可取回性、S02 備份警告落檔與 B01–B08 的整理均已完成。下文的「本輪」、核准範圍及測試紀錄均指 10 月 22 日。[S01 完成紀錄](../CHANGELOG.MD#s01-復原點可取回性) · [S02 完成紀錄](../CHANGELOG.MD#s02-備份警告寫入維運日誌) · [B01–B08 完成紀錄](../CHANGELOG.MD#2026-11-28)
 
 依據：[六階段稽核規範](../prompts/SAFE_CODEBASE_AUDIT.md)。本報告是分析與待審核計畫，不是清理授權。
 
@@ -162,7 +162,7 @@ data/pytest-r11-ui-probe-20261019/
 
 **高風險；目前建議保留，不排入一般清理批。**
 
-- 位置：[db.py:110](../app/db.py#L110) 的 `_migration_authorizer` 與 [services/vault.py:103](../app/services/vault.py#L103) 的 `_rotation_authorizer`。
+- 位置（2026-10-22 基準）：[db.py:110](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/db.py#L110) 的 `_migration_authorizer` 與 [services/vault.py:103](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/services/vault.py#L103) 的 `_rotation_authorizer`。
 - 證據：相同五參數 callback、相同四種拒絕 action（transaction／savepoint／attach／detach）及回傳值；兩者都被 `set_authorizer()` 實際使用，並非死碼。未使用的 callback 參數也不能因靜態警告直接移除。
 - 可選提案：未來若確有維護收益，共用政策實作並保留原模組符號；先評估兩個安全邊界是否真的應永遠同政策。外部 Python 匯入未驗證。
 - 收益／最壞影響：避免政策分歧；錯誤可能讓 migration 或重加密提早提交，造成難以復原的部分資料變更。少幾行程式不足以合理化此風險。

@@ -17,7 +17,7 @@
 2. 取得資料庫排他維護權，先等待既有 HTTP 操作完成，期間新讀寫／解鎖回覆 503、不自動重播。這包含「已派生舊金鑰但還沒建立 session」的 HTTP 請求；它必須完成後才會開始更換。新端點只略過普通 DB admission，不略過 Host／來源／CSRF。
 3. 在 `BEGIN IMMEDIATE` 同一交易內重新驗證舊主密碼，保留寫入鎖，以另一條唯讀連線的 SQLite backup API 建立及驗證**完整、尚未變更**的復原點。沒有從持有未提交寫入的連線直接 backup，避免等候自己；副本建立或驗證失敗不進行重新加密。
 4. 產生新的 16-byte salt、32-byte 金鑰、驗證 nonce／密文；沿用已驗證的 KDF 參數，不在更換時靜默降低成本。逐筆解密並以新金鑰及 fresh nonce 加密，再驗證該筆可還原，最後更新 verifier／salt。包含正常、封存、垃圾桶中的全部加密帳號；沒有保存密碼的 metadata 紀錄保持不動。
-5. 所有密文與 verifier 在同一交易提交；禁止內部重新加密回呼提前 commit／savepoint／attach。只改密碼密文及保管庫設定，帳號 metadata、專案更新時間、生命週期、匯出政策不變。
+5. 所有密文與 verifier 在同一交易提交。重新加密回呼使用與資料庫遷移相同的 SQLite authorizer，交易控制、savepoint、ATTACH 與 DETACH 由外層管理。完成回呼後解除限制，由更換流程提交。只改密碼密文及保管庫設定，帳號 metadata、專案更新時間、生命週期、匯出政策不變。[共用交易規則](database-migrations.md)
 6. **仍在排他維護權內**撤銷全部舊 session，才重新開放請求。帳號新增／更新的金鑰取得也放進相同的 DB admission／寫入交易，避免直接服務呼叫在更換後寫回舊金鑰密文。
 
 沒有將全部帳號明文先收集成清單；每筆處理後釋放參照。Python 不可變字串與加密庫暫存仍不保證安全抹除。更換不撤銷已收到的明文、下載檔或外部副本；跨分頁遮蔽沿用既有 BroadcastChannel／狀態輪詢，後端 session 才是授權判定，無 JavaScript 時不能保證即時遮蔽畫面。

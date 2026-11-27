@@ -7,6 +7,7 @@ from ..database_access import DatabaseBusyError, access_for
 from ..backup import RecoveryDirectoryError, create_vault_change_snapshot
 from ..errors import ApplicationError
 from ..runtime import AppRuntime
+from ..sqlite_policy import atomic_write_authorizer as _rotation_authorizer
 from ..vault import (
     InvalidMasterPassword, VaultAlreadyInitialized, VaultError,
     VaultNotInitialized, VaultRateLimited, create_vault, unlock_vault,
@@ -98,12 +99,6 @@ def update_export_policy(runtime: AppRuntime, token: str | None, allow_secret_ex
             "UPDATE app_settings SET allow_secret_export = ? WHERE id = 1",
             (int(allow_secret_export),),
         )
-
-
-def _rotation_authorizer(action, first, second, database, source):
-    if action in {sqlite3.SQLITE_TRANSACTION, sqlite3.SQLITE_SAVEPOINT, sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH}:
-        return sqlite3.SQLITE_DENY
-    return sqlite3.SQLITE_OK
 
 
 def change_master_password(runtime: AppRuntime, current_password: str, new_password: str,

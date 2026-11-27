@@ -25,7 +25,7 @@ ProjMemo 仍使用本機 SQLite 與單程序、單 worker。啟動時由 `app/db
 5. 在**同一筆交易**依序執行缺少的版本，逐版更新 `user_version`，自版本 2 起登錄紀錄；通過最後完整性／結構檢查才一併提交。任何一步失敗都不保留前面幾版的半套成果。
 6. 初始化失敗不啟動 Web 服務。若是還原舊備份，遷移共用還原流程已持有的排他權，仍不允許第二次還原或一般請求插入。
 
-交易中使用逐條 `execute()`，不使用會隱式提交的 `executescript()`。遷移回呼執行期間也拒絕交易／savepoint／附加資料庫指令，降低誤提交的風險；回呼仍是可信任的程式碼，不是執行不可信程式的沙箱。參考 [Python SQLite 交易說明](https://docs.python.org/3.12/library/sqlite3.html#transaction-control-via-the-isolation-level-attribute)、[SQLite transaction](https://www.sqlite.org/lang_transaction.html)、[SQLite backup API](https://www.sqlite.org/backup.html)。
+交易中使用逐條 `execute()`。遷移與主密碼更換共用 `app/sqlite_policy.py` 的 `atomic_write_authorizer`，執行回呼時拒絕交易控制、savepoint、ATTACH 與 DETACH。交易已開啟時，`executescript()` 的隱式提交也會被拒絕。遷移 runner 負責交易開始、提交和錯誤回復，回呼限可信任的程式碼。[Python SQLite 交易說明](https://docs.python.org/3.12/library/sqlite3.html#transaction-control-via-the-isolation-level-attribute) · [SQLite transaction](https://www.sqlite.org/lang_transaction.html) · [SQLite backup API](https://www.sqlite.org/backup.html)
 
 ## 升級前快照
 

@@ -39,6 +39,43 @@ def test_write_transaction_reserves_writer_before_running_business_logic(databas
             assert sqlite_policy.is_lock_error(result.value)
 
 
+def test_migration_and_rotation_keep_the_same_authorizer():
+    from app.services import vault
+
+    assert db._migration_authorizer is sqlite_policy.atomic_write_authorizer
+    assert vault._rotation_authorizer is sqlite_policy.atomic_write_authorizer
+
+
+@pytest.mark.parametrize(("method", "arguments"), [
+    ("commit", ()),
+    ("rollback", ()),
+    ("executescript", ("SELECT value FROM fixture;",)),
+    ("execute", ("SAVEPOINT fixture_savepoint",)),
+    ("execute", ("ATTACH DATABASE ':memory:' AS another_fixture",)),
+    ("execute", ("DETACH DATABASE fixture_aux",)),
+], ids=["commit", "rollback", "script", "savepoint", "attach", "detach"])
+def test_atomic_write_authorizer_keeps_transaction_control_with_the_runner(method, arguments):
+    with closing(sqlite3.connect(":memory:")) as connection:
+        connection.execute("CREATE TABLE fixture (value INTEGER)")
+        connection.execute("ATTACH DATABASE ':memory:' AS fixture_aux")
+        connection.execute("BEGIN IMMEDIATE")
+        connection.set_authorizer(sqlite_policy.atomic_write_authorizer)
+        try:
+            connection.execute("INSERT INTO fixture VALUES (1)")
+            with pytest.raises(sqlite3.DatabaseError) as blocked:
+                getattr(connection, method)(*arguments)
+            assert blocked.value.sqlite_errorcode == sqlite3.SQLITE_AUTH
+            assert connection.in_transaction
+            assert connection.execute("SELECT value FROM fixture").fetchall() == [(1,)]
+            names = [row[1] for row in connection.execute("PRAGMA database_list")]
+            assert "fixture_aux" in names and "another_fixture" not in names
+        finally:
+            connection.set_authorizer(None)
+
+        connection.rollback()
+        assert connection.execute("SELECT value FROM fixture").fetchall() == []
+
+
 def test_all_mutating_services_explicitly_request_write_transactions():
     from app.services import accounts, content, vault
     operations = [projects.create_project, projects.update_project, vault.setup, vault.update_export_policy,

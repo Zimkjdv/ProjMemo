@@ -1,4 +1,4 @@
-"""Bound SQLite lock waits without retrying application-level writes."""
+"""SQLite lock handling, snapshots and transaction guards."""
 
 from pathlib import Path
 import sqlite3
@@ -14,6 +14,14 @@ DATABASE_BUSY_MESSAGE = "資料庫忙碌，請稍後再試。"
 def is_lock_error(error: Exception) -> bool:
     code = getattr(error, "sqlite_errorcode", None)
     return isinstance(code, int) and (code & 0xFF) in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}
+
+
+def atomic_write_authorizer(action, first, second, database, source):
+    """Keep transaction and attached-database control with the calling runner."""
+    if action in {sqlite3.SQLITE_TRANSACTION, sqlite3.SQLITE_SAVEPOINT,
+                  sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH}:
+        return sqlite3.SQLITE_DENY
+    return sqlite3.SQLITE_OK
 
 
 def copy_database(source_path: Path, destination_path: Path) -> None:
