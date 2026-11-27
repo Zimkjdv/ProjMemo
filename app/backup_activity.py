@@ -39,7 +39,7 @@ def read_download_activity(database: Path) -> dict:
         return {"state": "unavailable"}
 
 
-def record_download_generation(database: Path) -> None:
+def record_download_generation(database: Path, *, logger: logging.Logger | None = None) -> None:
     """A generated file is not proof that a browser saved it; never block the download."""
     temporary = None
     try:
@@ -58,7 +58,7 @@ def record_download_generation(database: Path) -> None:
                 os.fsync(stream.fileno())
             os.replace(temporary, destination)
     except (OSError, ValueError, ApplicationError):
-        logging.getLogger("projmemo").warning("backup_activity_record_unavailable")
+        (logger or logging.getLogger("projmemo")).warning("backup_activity_record_unavailable")
     finally:
         if temporary is not None:
             try:

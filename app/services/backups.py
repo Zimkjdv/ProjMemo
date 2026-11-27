@@ -1,5 +1,6 @@
 """Backup orchestration and recovery-file selection, without HTTP resources."""
 
+from logging import Logger
 from pathlib import Path
 import sqlite3
 from typing import BinaryIO
@@ -59,9 +60,9 @@ def database_snapshot() -> Path:
     return create_temporary_backup(database_path())
 
 
-def download_snapshot() -> Path:
+def download_snapshot(*, logger: Logger | None = None) -> Path:
     path = database_snapshot()
-    record_download_generation(database_path())
+    record_download_generation(database_path(), logger=logger)
     return path
 
 

@@ -48,7 +48,7 @@ def test_invalid_activity_is_not_presented_as_a_real_backup(sources, content):
         assert client.get('/settings/backup').status_code == 200
 
 
-def test_metadata_write_failure_does_not_break_download_or_touch_database(sources, monkeypatch, caplog):
+def test_metadata_write_failure_does_not_break_download_or_touch_database(sources, monkeypatch):
     current, _ = sources
     def fail(*args, **kwargs):
         raise OSError('synthetic failure')
@@ -59,7 +59,7 @@ def test_metadata_write_failure_does_not_break_download_or_touch_database(source
     assert current.read_bytes() == before
     assert backup_activity.read_download_activity(current) == {'state': 'missing'}
     assert not list(recovery_directory(current).glob('.download-activity-*'))
-    assert 'backup_activity_record_unavailable' in caplog.text
+    assert 'WARNING backup_activity_record_unavailable' in (current.parent / 'logs/projmemo.log').read_text(encoding='utf-8')
 
 
 def test_failed_snapshot_does_not_create_a_false_download_record(sources, monkeypatch):

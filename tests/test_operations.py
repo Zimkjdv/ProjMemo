@@ -1,6 +1,7 @@
 """Secret-safe diagnostics and read-only probes, always on isolated databases."""
 
 import asyncio
+from contextlib import ExitStack
 from pathlib import Path
 import re
 import sqlite3
@@ -10,10 +11,11 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient as RawTestClient
 import pytest
 
-from app import main, operations
+from app import backup_activity, main, operations
 from app.database_access import access_for
 from app.db import MigrationError
 from tests.client import TestClient
+from tests.test_backup_r11 import token_from
 
 SENTINEL = "r07-fixture-password-that-must-not-leak"
 
@@ -192,3 +194,74 @@ def test_partial_response_failure_is_sanitized_and_not_sent_twice(caplog):
     assert len(sent) == 1
     assert SENTINEL not in "".join(traceback.format_exception(caught.value))
     assert SENTINEL not in caplog.text and "request_failed" in caplog.text
+
+
+def test_backup_warnings_use_the_owning_app_log_through_shutdown(tmp_path, monkeypatch):
+    first_db = tmp_path / "first" / "fixture.db"
+    second_db = tmp_path / "second" / "fixture.db"
+    first_log = first_db.parent / "logs/projmemo.log"
+    second_log = second_db.parent / "logs/projmemo.log"
+    first, second = main.create_app(), main.create_app()
+    plans = second.state.runtime.backup_plans
+    default_logger = plans.logger
+    blocked_uploads = set()
+    remove = Path.unlink
+
+    def remove_upload(path, *args, **kwargs):
+        if path in blocked_uploads:
+            raise PermissionError(SENTINEL)
+        return remove(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", remove_upload)
+    with ExitStack() as running:
+        monkeypatch.setenv("PROJMEMO_DB_PATH", str(first_db))
+        first_client = running.enter_context(TestClient(first))
+        monkeypatch.setenv("PROJMEMO_DB_PATH", str(second_db))
+        second_client = running.enter_context(TestClient(second))
+        first_logger, second_logger = first.state.operations_logger, second.state.operations_logger
+        assert first_logger is not second_logger and plans.logger is second_logger
+
+        def metadata_failure(*args):
+            raise OSError(SENTINEL)
+
+        with monkeypatch.context() as failure:
+            failure.setenv("PROJMEMO_DB_PATH", str(first_db))
+            failure.setattr(backup_activity.os, "replace", metadata_failure)
+            response = first_client.get("/settings/backup/download")
+            assert response.status_code == 200 and response.content.startswith(b"SQLite format 3\0")
+
+        downloaded = second_client.get("/settings/backup/download")
+        assert downloaded.status_code == 200
+        files = {"backup_file": ("fixture.sqlite3", downloaded.content)}
+        token = token_from(second_client.post("/settings/backup/preview", files=files))
+        upload, = second_db.parent.glob(".projmemo-upload-*.sqlite3")
+        blocked_uploads.add(upload)
+        response = second_client.post("/settings/backup/preview/cancel",
+                                      data={"preview_token": token, "kind": "restore"}, follow_redirects=False)
+        assert response.status_code == 303 and upload in plans.pending_removals
+        plans.purge_expired()
+        assert second_log.read_text(encoding="utf-8").count("backup_preview_cleanup_failed") == 1
+        blocked_uploads.clear()
+        plans.purge_expired()
+        assert not upload.exists() and not plans.pending_removals
+
+        shutdown_token = token_from(second_client.post("/settings/backup/preview", files=files))
+        shutdown_upload, = second_db.parent.glob(".projmemo-upload-*.sqlite3")
+        blocked_uploads.add(shutdown_upload)
+
+    download_warning = "WARNING backup_activity_record_unavailable"
+    cleanup_warning = "WARNING backup_preview_cleanup_failed"
+    first_text = first_log.read_text(encoding="utf-8")
+    second_text = second_log.read_text(encoding="utf-8")
+    assert first_text.count(download_warning) == 1 and cleanup_warning not in first_text
+    assert second_text.count(cleanup_warning) == 2 and download_warning not in second_text
+    assert second_text.rstrip().endswith("INFO shutdown_complete")
+    for value in (SENTINEL, str(tmp_path), upload.name, shutdown_upload.name, token, shutdown_token, "Traceback"):
+        assert value not in first_text and value not in second_text
+    assert not first_logger.handlers and not second_logger.handlers
+    assert plans.logger is default_logger
+    first_log.rename(first_log.with_name("closed.log"))
+    second_log.rename(second_log.with_name("closed.log"))
+    blocked_uploads.clear()
+    plans.purge_expired()
+    assert not shutdown_upload.exists() and not plans.pending_removals

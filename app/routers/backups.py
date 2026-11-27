@@ -45,8 +45,8 @@ def backup_settings(request: Request, restored: bool = False, recovery: str = ""
 
 
 @router.get("/settings/backup/download")
-def download_database_backup() -> FileResponse:
-    path = backups.download_snapshot()
+def download_database_backup(request: Request) -> FileResponse:
+    path = backups.download_snapshot(logger=request.app.state.operations_logger)
     filename = f"projmemo-backup-{datetime.now().strftime('%Y%m%d-%H%M%S')}.sqlite3"
     return FileResponse(path, media_type="application/vnd.sqlite3", filename=filename,
                         background=BackgroundTask(backups.remove_temporary_backup, path), headers=NO_STORE_HEADERS)

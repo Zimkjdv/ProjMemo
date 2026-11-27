@@ -27,6 +27,7 @@ class BackupPlans:
         self.entries = {}
         self.lock = threading.RLock()
         self.pending_removals = {}
+        self.logger = logging.getLogger("projmemo.operations")
 
     def _remove_upload(self, plan):
         if plan.upload is not None:
@@ -35,7 +36,7 @@ class BackupPlans:
             except OSError:
                 with self.lock:
                     if plan.upload not in self.pending_removals:
-                        logging.getLogger("projmemo.operations").warning("backup_preview_cleanup_failed")
+                        self.logger.warning("backup_preview_cleanup_failed")
                     self.pending_removals[plan.upload] = plan
             else:
                 with self.lock:

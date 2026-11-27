@@ -17,6 +17,11 @@ readiness 以 `mode=ro` 開啟 SQLite，最長等待鎖 0.2 秒，不建立遺�
 
 目前 DB 所在目錄的 `logs/projmemo.log` 保存 startup／shutdown 與 5xx 錯誤摘要；例如預設為 `data/logs/projmemo.log`。單份約 1 MiB，保留目前檔案加 3 份輪替（總量約 4 MiB，單筆邊界可能略超），不刪除任何 DB／備份。每個 app 在結束時關閉自有 handler，避免 Windows 鎖住檔案。日誌同時顯示在終端機；不要把它誤認為完整操作稽核。
 
+備份的兩種維運警告會寫入當前 app 的同一份日誌。兩者只包含固定事件代碼與日誌時間、層級。
+
+- `backup_activity_record_unavailable` 表示備份已產生，但「上次下載備份」紀錄無法更新。正常的檔案下載可以繼續。
+- `backup_preview_cleanup_failed` 表示一份預覽暫存檔尚未刪除。背景清理與停止服務時都會再嘗試，連續重試同一份待清理檔案只記一次警告。
+
 每個 HTTP 回應有伺服器新建的 `X-Request-ID`；非預期錯誤回應另有相同的 `request_id`。查核可憑此值找到 `request_failed`，只記 method 白名單、程式定義的 route 模板（如 `/projects/{project_id}/accounts`）、HTTP status 與固定錯誤分類。未匹配路由只記 `unmatched`。不採用客戶端送來的追蹤 ID，也不記 raw URL／query／動態路徑值、表單／JSON、帳號密碼、cookie、Authorization、例外文字或 traceback。正常使用 launcher 會停用 Uvicorn raw access log；不要改以自訂 `--log-level debug`／外部 access logger 來擴大紀錄範圍。
 
 非預期 SQLite／儲存 I/O 失敗回覆安全的 503，其餘未預期錯誤為 500，繁中／英文均不回顯原始內容。既有可恢復表單與還原錯誤流程保持不變。若串流已開始後才失敗，不會再送第二個錯誤回應，而以安全例外讓服務關閉失敗的串流；不得把已開始的 200 當成匯出成功，仍需確認下載完整性。啟動失敗僅輸出分類與維運指引，migration 例外仍保留 snapshot 屬性供程式內復原，但不在 HTTP／錯誤文字中攤開 DB 與例外內容。

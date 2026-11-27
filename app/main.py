@@ -25,12 +25,15 @@ from .web_security import LocalRequestSecurityMiddleware, NO_STORE_HEADERS, requ
 async def lifespan(application: FastAPI):
     application.state.startup_ready = False
     resources = ExitStack()
+    plans = application.state.runtime.backup_plans
     logger = logging.getLogger("projmemo.operations")
     try:
         path = prepare_storage()
         logger = resources.enter_context(operational_log(path))
         application.state.operations_logger = logger
         init_db()
+        resources.callback(setattr, plans, "logger", plans.logger)
+        plans.logger = logger
     except Exception as error:
         code = error_category(error)
         logger.error("startup_failed category=%s; preserve backups and consult docs/local-operations.md", code)
@@ -47,7 +50,7 @@ async def lifespan(application: FastAPI):
             await asyncio.sleep(30)
             try:
                 application.state.runtime.vault_sessions.purge_expired()
-                application.state.runtime.backup_plans.purge_expired()
+                plans.purge_expired()
             except Exception as error:
                 logger.error("session_cleanup_failed category=%s", error_category(error))
     reaper = asyncio.create_task(reap_sessions())
@@ -60,10 +63,12 @@ async def lifespan(application: FastAPI):
             with suppress(asyncio.CancelledError):
                 await reaper
         finally:
-            application.state.runtime.backup_plans.clear()
-            logger.info("shutdown_complete")
-            application.state.operations_logger = None
-            resources.close()
+            try:
+                plans.clear()
+                logger.info("shutdown_complete")
+            finally:
+                application.state.operations_logger = None
+                resources.close()
 
 
 async def localized_http_error(request: Request, error: HTTPException) -> JSONResponse:
