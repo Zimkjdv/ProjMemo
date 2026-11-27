@@ -5,8 +5,7 @@
   const messages = JSON.parse(messagesElement.textContent);
   const dialog = document.getElementById("content-discard-dialog");
   let pendingClose = null;
-  let containers = [...content.querySelectorAll(".add-form, .item-actions")]
-    .filter((container) => container.querySelector("form[data-content-form]"));
+  let containers = [];
   const initialized = new WeakSet();
   const dirty = (form) => form.hasAttribute?.("data-recovered-form") || [...form.elements].some((control) => {
     if (!control.name || ["hidden", "submit", "button", "reset"].includes(control.type)) return false;

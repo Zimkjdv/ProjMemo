@@ -37,7 +37,7 @@ function harness(kind = "add", confirmed = true, withDialog = false) {
     querySelector: selector => selector === "summary" ? summary : form,
     querySelectorAll: () => [button],
   };
-  const content = { querySelectorAll: () => [container] };
+  const content = { scans: 0, querySelectorAll() { this.scans++; return [container]; } };
   const modalButtons = { keep: {}, discard: {} };
   Object.values(modalButtons).forEach(button => { button.addEventListener = (_, handler) => { button.click = handler; }; });
   const dialog = withDialog ? { open: false, showModal() { this.open = true; }, close() { this.open = false; },
@@ -53,7 +53,7 @@ function harness(kind = "add", confirmed = true, withDialog = false) {
     target: { inside: inside ? container : null, closest: () => inside ? container : null },
     preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; },
   });
-  return { controls, container, form, summary, button, prompts, handlers, event, dialog, modalButtons, leaveDialog };
+  return { content, controls, container, form, summary, button, prompts, handlers, event, dialog, modalButtons, leaveDialog };
 }
 
 test("unchanged forms close without prompts or submit, returning focus to their entry", () => {
@@ -68,9 +68,11 @@ test("unchanged forms close without prompts or submit, returning focus to their 
 
 test("page discard modal owns both clicks and Escape; fragment rebind is idempotent", () => {
   const page = harness("edit"); page.controls[0].value = "Draft"; page.leaveDialog.open = true;
+  assert.equal(page.content.scans, 1);
   page.handlers.click(page.event(false)); page.handlers.keydown(page.event(false));
   assert.equal(page.prompts.length, 0); assert.equal(page.form.resets, 0);
   page.handlers["projmemo:notes-loaded"](); page.handlers["projmemo:notes-loaded"]();
+  assert.equal(page.content.scans, 3);
   assert.equal(page.summary.bindings, 1); assert.equal(page.button.bindings, 1);
 });
 
