@@ -33,7 +33,6 @@ S01、S02 沿用 10 月報告的修正批次編號，分別對應該報告的 R0
 ## 十月稽核的整理建議
 
 整理工作沿用原批次編號。各批完成後移入 Changelog。[原始證據與批次對照](docs/codebase-audit-2026-10-22.md) · [已完成批次](CHANGELOG.MD#2026-11-28)
-- [ ] **B02／A01 清除兩處失效或重複的 CSS 宣告**。只整理較早被覆寫的 `.secret-badge` 文字色及重複的 `.note-pagination` 換行設定。驗收比對徽章實際色值、字重 700、分頁換行、鍵盤焦點與窄桌面布局。[樣式](app/static/styles.css#L343)
 - [ ] **B03／A03 移除五個測試用不到的匯入**。AST 複查確認 `test_form_errors` 的 `closing`、`sqlite3`，`test_web_security` 的 `Path`、`sqlite3` 與 `test_backup_r11` 的 `BytesIO` 均無讀取。驗收重跑三個模組及引用 R11 helper 的 dashboard／retention 測試，沿用全部斷言。[表單測試](tests/test_form_errors.py) · [本機請求測試](tests/test_web_security.py) · [R11 測試](tests/test_backup_r11.py)
 - [ ] **B04／A02 移除表單首次載入的重複掃描**。同一組容器在宣告時查詢，接著由同步執行的 `initialize()` 再查一次並覆蓋。保留局部換頁後的重綁。驗收首次與換頁後的取消、Escape、保留／捨棄草稿、清空密碼及焦點返回。[表單初始化](app/static/project-forms.js#L8) · [互動測試](tests/js/project_forms.test.cjs)
 
