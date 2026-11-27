@@ -2,7 +2,6 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
-from io import BytesIO
 from pathlib import Path
 import sqlite3
 

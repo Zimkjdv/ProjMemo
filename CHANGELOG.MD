@@ -6,6 +6,11 @@
 
 ## 2026-11-28
 
+### B03 移除未使用的測試匯入
+
+- [x] **B03／A03** 從 `test_form_errors.py` 移除 `closing`、`sqlite3`，從 `test_web_security.py` 移除 `Path`、`sqlite3`，從 `test_backup_r11.py` 移除 `BytesIO`。AST 比對確認所有測試內容及斷言一致。
+- [x] 原定五個模組基線 **127 項通過**。清理後重跑這五個模組及引用 R11 helper 的維運／復原點測試，**157 項通過、4 項實體 symlink 測試因本機權限略過**。
+
 ### B02 清理重複 CSS 宣告
 
 - [x] **B02／A01** 移除被覆寫的 `.secret-badge` 色值及重複的 `.note-pagination` 換行宣告，保留徽章字重 700，並更新樣式快取版本。

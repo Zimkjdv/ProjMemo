@@ -1,5 +1,3 @@
-from contextlib import closing
-import sqlite3
 import re
 
 import pytest

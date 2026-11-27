@@ -1,7 +1,5 @@
 from html.parser import HTMLParser
-from pathlib import Path
 import re
-import sqlite3
 
 from fastapi.testclient import TestClient as RawTestClient
 import pytest
