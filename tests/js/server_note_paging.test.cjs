@@ -31,7 +31,7 @@ test("paging only replaces note children, preserves section identity, view and e
   assert.equal(p.section.dataset.noteTotal,"250");assert.equal(p.heading.focused,true);
   assert.match(p.histories[0],/detail_view=list/);assert.match(p.histories[0],/notes_page=2/);
   assert.equal(p.calls[0].options.headers["X-ProjMemo-Fragment"],"notes");
-  assert.ok(p.calls.includes("projmemo:notes-loaded"));
+  assert.deepEqual(p.calls.slice(1), ["projmemo:notes-loaded", "projmemo:note-page-change"]);
   assert.equal(p.controls[0].dataset.pagingEnhanced,"true");
 });
 

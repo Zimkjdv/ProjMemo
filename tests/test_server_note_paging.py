@@ -56,7 +56,7 @@ def test_bad_page_parameters_are_bounded(paged, page, size):
 
 
 def test_full_projection_markdown_pdf_and_backup_are_not_ui_limited(paged, monkeypatch):
-    client, _ = paged
+    client, path = paged
     assert len(load_project_data(1).notes) == 1000
     exported = client.get('/projects/1/export.md?notes_page=50&notes_size=10').text
     assert all(f'Fixture {i:04}' in exported for i in range(1,1001))
@@ -67,6 +67,10 @@ def test_full_projection_markdown_pdf_and_backup_are_not_ui_limited(paged, monke
     assert client.get('/projects/1/export.pdf?notes_size=10').content.startswith(b'%PDF-')
     backup = client.get('/settings/backup/download')
     assert backup.content.startswith(b'SQLite format 3\x00')
+    downloaded = path.with_name("downloaded.sqlite3")
+    downloaded.write_bytes(backup.content)
+    with closing(sqlite3.connect(downloaded)) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM notes WHERE project_id = 1").fetchone()[0] == 1000
 
 
 def test_error_on_deep_note_reopens_correct_page_and_preserves_draft(paged):

@@ -6,6 +6,8 @@
 
 `services/workspace.py` 是 UI 專用查詢，不建立裁切版 `ProjectData`。完整專案、普通／敏感 Markdown／PDF 及 SQLite 備份維持完整資料；普通查詢不讀密文或解密。`project_related()` 只共用其他內容投影，完整 `project_detail()` 另載入全部備註。分頁交付時 schema 為 v3，分頁本身無新資料表或 WAL 更動；R09 後為 v4，垃圾桶專案的完整／局部備註讀取均拒絕，不能以分頁網址繞過生命週期保護。
 
+R06 舊版曾用 `/static/note-pagination.js` 在瀏覽器隱藏已載入的列，並提供「全部」及編輯中停用換頁。R05 改成每頁向伺服器取資料，以確認捨棄草稿保護換頁。B06 移除舊內部靜態資源，舊網址回傳 404。現行頁面使用原生連結與 `server-note-pagination.js`。
+
 ## 原生與局部更新
 
 - 原生 GET 表單與前／後／首／末頁連結不依賴 JS；關閉 JS 仍可逐頁瀏覽與提交，表單附帶安全頁次欄位。伺服器端保護仍有效，離開草稿提示需 JS。

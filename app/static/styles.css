@@ -358,7 +358,6 @@ html.project-detail-page { scroll-padding-top: 0; }
 .detail-empty { margin: 0; padding: 3px 0; color: var(--muted); font-size: .82rem; }
 .note-pagination { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; color: var(--muted); font-size: .78rem; }
 .note-pagination[hidden], .detail-layout[data-view] .note-list > .note-card[hidden] { display: none; }
-.note-page-paused { color: #9a3412; }
 .note-pagination label { display: inline-flex; align-items: center; gap: 7px; margin: 0; }
 .note-pagination select { width: auto; min-height: 32px; padding: 4px 8px; font-size: .78rem; }
 .note-page-buttons { display: inline-flex; gap: 4px; margin-left: auto; }

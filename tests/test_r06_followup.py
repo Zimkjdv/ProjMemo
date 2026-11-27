@@ -80,5 +80,8 @@ def test_note_paging_is_progressive_and_keeps_full_export_content(tmp_path, monk
         assert any(tag == 'nav' and 'data-note-pagination' in attrs and 'hidden' not in attrs for tag, attrs in items)
         assert 'Notes per page' in page.text if language == 'en' else '每頁備註數量' in page.text
         assert 'server-note-pagination.js?v=20261016-r10' in page.text
+        assert 'id="note-page-messages"' not in page.text
+        assert client.get('/static/note-pagination.js').status_code == 404
+        assert client.get('/static/server-note-pagination.js').status_code == 200
         exported = client.get(project + '/export.md').text
         assert all(f'Fixture note {i}' in exported for i in range(51))

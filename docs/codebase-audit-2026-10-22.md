@@ -127,7 +127,7 @@
 
 **中風險；目前保留，確認退役範圍後再做。**
 
-- 位置：[note-pagination.js:1–45](../app/static/note-pagination.js#L1)、[project_detail.html:184–186](../app/templates/project_detail.html#L184)、[styles.css:361](../app/static/styles.css#L361)、[note_pagination.test.cjs](../tests/js/note_pagination.test.cjs)。
+- 位置（2026-10-22 基準）：[note-pagination.js](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/static/note-pagination.js#L1)、[project_detail.html](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/templates/project_detail.html#L184)、[styles.css](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/app/static/styles.css#L361)、[note_pagination.test.cjs](https://github.com/Zimkjdv/ProjMemo/blob/813a081bab9c34deab25cf9e9f76670f026abdcd/tests/js/note_pagination.test.cjs)。
 - 直接證據：現行模板載入 `server-note-pagination.js`，未載入舊腳本；舊控制用的 previous／next data attribute 不在現行 markup。`note-page-messages` 的 app 讀者只有舊腳本，`.note-page-paused` 沒有現行 markup 使用。
 - 不能直接刪的證據：Node 測試仍讀取舊檔，且測試「全部」與編輯中暫停等舊行為；新伺服器分頁僅有 10／20／50，不能宣稱兩套規格完全等價。Static URL 亦可能被外部直接引用，本輪未盤點外部消費者。
 - 精確待審範圍：確認舊功能／static 路徑的退役政策、建立新舊需求對照，再決定舊資源、專用訊息節點／樣式及舊測試的處置；不是先刪檔，再刪失敗測試。
